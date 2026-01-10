@@ -18,11 +18,11 @@ use App\Http\Controllers\Api\AttendanceController;
 
 // Major Routes
 Route::prefix('majors')->group(function () {
-    Route::get('/', [MajorController::class, 'index']);
-    Route::post('/', [MajorController::class, 'store']);
-    Route::get('/{id}', [MajorController::class, 'show']);
-    Route::put('/{id}', [MajorController::class, 'update']);
-    Route::delete('/{id}', [MajorController::class, 'destroy']);
+    // Route::get('/', [MajorController::class, 'index']);
+    // Route::post('/', [MajorController::class, 'store']);
+    // Route::get('/{id}', [MajorController::class, 'show']);
+    // Route::put('/{id}', [MajorController::class, 'update']);
+    // Route::delete('/{id}', [MajorController::class, 'destroy']);
     
     // Get programs by major
     Route::get('/{id}/programs', [ProgramController::class, 'getByMajor']);
