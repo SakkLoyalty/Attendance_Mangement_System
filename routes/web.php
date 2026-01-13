@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\MajorController;
 use App\Http\Controllers\Api\ProgramController;
 use App\Http\Controllers\Api\TeacherController;
 use App\Http\Controllers\Api\ClassController;
+use App\Http\Controllers\Api\ScheduleController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -57,6 +58,13 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/classes/{id}/edit', [ClassController::class, 'edit'])->name('classes.edit');
     Route::put('/classes/{id}', [ClassController::class, 'update'])->name('classes.update');
     Route::delete('/classes/{id}', [ClassController::class, 'destroy'])->name('classes.destroy');
+
+    // Schedule routes (staff only)
+    Route::get('/schedules/create', [ScheduleController::class, 'create'])->name('schedules.create');
+    Route::post('/schedules', [ScheduleController::class, 'store'])->name('schedules.store');
+    Route::get('/schedules/{id}/edit', [ScheduleController::class, 'edit'])->name('schedules.edit');
+    Route::put('/schedules/{id}', [ScheduleController::class, 'update'])->name('schedules.update');
+    Route::delete('/schedules/{id}', [ScheduleController::class, 'destroy'])->name('schedules.destroy');
 });
 
 // Public routes (View only - available to all authenticated users)
@@ -70,17 +78,28 @@ Route::middleware('auth')->group(function () {
     // Teacher routes (view only)
     Route::get('/teachers', [TeacherController::class, 'index'])->name('teachers.index');
 
+    // Class routes (view only)
     Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
+
+    // Schedule routes (view only)
+    Route::get('/schedules', [ScheduleController::class, 'index'])->name('schedules.index');
 });
 
 // API-only routes
 Route::middleware('auth:sanctum')->group(function () {
-    // Get classes by program
-    Route::get('/api/programs/{programId}/classes', [ClassController::class, 'getByProgram']);
-    
-    // Validate GPS location for attendance
-    Route::post('/api/classes/{id}/validate-location', [ClassController::class, 'validateLocation']);
+    // Get schedules by class
+    Route::get('/api/classes/{classId}/schedules', [ScheduleController::class, 'getByClass']);
+
+    // Get schedules by teacher
+    Route::get('/api/teachers/{teacherId}/schedules', [ScheduleController::class, 'getByTeacher']);
+
+    // Get schedules by day
+    Route::get('/api/schedules/day/{day}', [ScheduleController::class, 'getByDay']);
+
+    // Check if schedule is currently active
+    Route::get('/api/schedules/{id}/check-active', [ScheduleController::class, 'checkActive']);
 });
+
 
 require __DIR__ . '/auth.php';
 
