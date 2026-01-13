@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Api\MajorController;
 use App\Http\Controllers\Api\ProgramController;
+use App\Http\Controllers\Api\TeacherController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -41,6 +42,13 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/programs/{id}/edit', [ProgramController::class, 'edit'])->name('programs.edit');
     Route::put('/programs/{id}', [ProgramController::class, 'update'])->name('programs.update');
     Route::delete('/programs/{id}', [ProgramController::class, 'destroy'])->name('programs.destroy');
+
+    // Teacher routes (staff only)
+    Route::get('/teachers/create', [TeacherController::class, 'create'])->name('teachers.create');
+    Route::post('/teachers', [TeacherController::class, 'store'])->name('teachers.store');
+    Route::get('/teachers/{id}/edit', [TeacherController::class, 'edit'])->name('teachers.edit');
+    Route::put('/teachers/{id}', [TeacherController::class, 'update'])->name('teachers.update');
+    Route::delete('/teachers/{id}', [TeacherController::class, 'destroy'])->name('teachers.destroy');
 });
 
 // Public routes (View only - available to all authenticated users)
@@ -50,6 +58,9 @@ Route::middleware('auth')->group(function () {
 
     // Program routes (view only)
     Route::get('/programs', [ProgramController::class, 'index'])->name('programs.index');
+
+    // Teacher routes (view only)
+    Route::get('/teachers', [TeacherController::class, 'index'])->name('teachers.index');
 });
 
 

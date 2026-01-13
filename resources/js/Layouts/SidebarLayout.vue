@@ -37,12 +37,12 @@ const navigation = [
         icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
         current: false
     },
-    // {
-    //     name: 'Teachers',
-    //     href: 'teachers.index',
-    //     icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
-    //     current: false
-    // },
+    {
+        name: 'Teachers',
+        href: 'teachers.index',
+        icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
+        current: false
+    },
     // {
     //     name: 'Students',
     //     href: 'students.index',
@@ -85,11 +85,10 @@ const toggleMobileMenu = () => {
 <template>
     <div class="min-h-screen bg-gray-100">
         <!-- Mobile menu button -->
-        <div class="fixed top-0 left-0 right-0 z-40 flex items-center justify-between bg-white border-b border-gray-200 px-4 py-3 lg:hidden">
-            <button
-                @click="toggleMobileMenu"
-                class="text-gray-500 hover:text-gray-600 focus:outline-none focus:text-gray-600"
-            >
+        <div
+            class="fixed top-0 left-0 right-0 z-40 flex items-center justify-between bg-white border-b border-gray-200 px-4 py-3 lg:hidden">
+            <button @click="toggleMobileMenu"
+                class="text-gray-500 hover:text-gray-600 focus:outline-none focus:text-gray-600">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
@@ -99,13 +98,11 @@ const toggleMobileMenu = () => {
         </div>
 
         <!-- Sidebar for desktop -->
-        <aside
-            :class="[
-                'fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-gray-200 transition-all duration-300 ease-in-out',
-                sidebarOpen ? 'w-64' : 'w-20',
-                'hidden lg:flex'
-            ]"
-        >
+        <aside :class="[
+            'fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-gray-200 transition-all duration-300 ease-in-out',
+            sidebarOpen ? 'w-64' : 'w-20',
+            'hidden lg:flex'
+        ]">
             <!-- Logo -->
             <div class="flex h-16 items-center justify-between border-b border-gray-200 px-4">
                 <Link :href="route('dashboard')" class="flex items-center">
@@ -116,27 +113,17 @@ const toggleMobileMenu = () => {
 
             <!-- Navigation -->
             <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                <Link
-                    v-for="item in navigation"
-                    :key="item.name"
-                    :href="route(item.href)"
-                    :class="[
-                        isCurrentRoute(item.href)
-                            ? 'bg-indigo-50 text-indigo-600'
-                            : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900',
-                        'group flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                        !sidebarOpen && 'justify-center'
-                    ]"
-                >
-                    <svg
-                        :class="[
-                            isCurrentRoute(item.href) ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500',
-                            'h-6 w-6 flex-shrink-0'
-                        ]"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
+                <Link v-for="item in navigation" :key="item.name" :href="route(item.href)" :class="[
+                    isCurrentRoute(item.href)
+                        ? 'bg-indigo-50 text-indigo-600'
+                        : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900',
+                    'group flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    !sidebarOpen && 'justify-center'
+                ]">
+                    <svg :class="[
+                        isCurrentRoute(item.href) ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500',
+                        'h-6 w-6 flex-shrink-0'
+                    ]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
                     </svg>
                     <span v-show="sidebarOpen" class="ml-3">{{ item.name }}</span>
@@ -145,17 +132,12 @@ const toggleMobileMenu = () => {
 
             <!-- Toggle button -->
             <div class="border-t border-gray-200 p-4">
-                <button
-                    @click="toggleSidebar"
-                    class="flex w-full items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900"
-                >
-                    <svg
-                        :class="['h-6 w-6 transition-transform', !sidebarOpen && 'rotate-180']"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                <button @click="toggleSidebar"
+                    class="flex w-full items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900">
+                    <svg :class="['h-6 w-6 transition-transform', !sidebarOpen && 'rotate-180']" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
                     </svg>
                     <span v-show="sidebarOpen" class="ml-3">Collapse</span>
                 </button>
@@ -163,27 +145,19 @@ const toggleMobileMenu = () => {
         </aside>
 
         <!-- Mobile sidebar -->
-        <aside
-            v-show="mobileMenuOpen"
-            class="fixed inset-0 z-40 flex lg:hidden"
-            @click="mobileMenuOpen = false"
-        >
+        <aside v-show="mobileMenuOpen" class="fixed inset-0 z-40 flex lg:hidden" @click="mobileMenuOpen = false">
             <!-- Backdrop -->
             <div class="fixed inset-0 bg-gray-600 bg-opacity-75"></div>
 
             <!-- Sidebar panel -->
-            <div
-                class="relative flex w-full max-w-xs flex-1 flex-col bg-white"
-                @click.stop
-            >
+            <div class="relative flex w-full max-w-xs flex-1 flex-col bg-white" @click.stop>
                 <!-- Close button -->
                 <div class="absolute top-0 right-0 -mr-12 pt-2">
-                    <button
-                        @click="mobileMenuOpen = false"
-                        class="ml-1 flex h-10 w-10 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
-                    >
+                    <button @click="mobileMenuOpen = false"
+                        class="ml-1 flex h-10 w-10 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white">
                         <svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
                 </div>
@@ -196,27 +170,16 @@ const toggleMobileMenu = () => {
 
                 <!-- Mobile Navigation -->
                 <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                    <Link
-                        v-for="item in navigation"
-                        :key="item.name"
-                        :href="route(item.href)"
-                        :class="[
-                            isCurrentRoute(item.href)
-                                ? 'bg-indigo-50 text-indigo-600'
-                                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900',
-                            'group flex items-center rounded-md px-3 py-2 text-sm font-medium'
-                        ]"
-                        @click="mobileMenuOpen = false"
-                    >
-                        <svg
-                            :class="[
-                                isCurrentRoute(item.href) ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500',
-                                'mr-3 h-6 w-6 flex-shrink-0'
-                            ]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
+                    <Link v-for="item in navigation" :key="item.name" :href="route(item.href)" :class="[
+                        isCurrentRoute(item.href)
+                            ? 'bg-indigo-50 text-indigo-600'
+                            : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900',
+                        'group flex items-center rounded-md px-3 py-2 text-sm font-medium'
+                    ]" @click="mobileMenuOpen = false">
+                        <svg :class="[
+                            isCurrentRoute(item.href) ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500',
+                            'mr-3 h-6 w-6 flex-shrink-0'
+                        ]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
                         </svg>
                         {{ item.name }}
@@ -226,13 +189,11 @@ const toggleMobileMenu = () => {
         </aside>
 
         <!-- Main content -->
-        <div
-            :class="[
-                'transition-all duration-300 ease-in-out',
-                sidebarOpen ? 'lg:ml-64' : 'lg:ml-20',
-                'pt-16 lg:pt-0'
-            ]"
-        >
+        <div :class="[
+            'transition-all duration-300 ease-in-out',
+            sidebarOpen ? 'lg:ml-64' : 'lg:ml-20',
+            'pt-16 lg:pt-0'
+        ]">
             <!-- Top bar -->
             <header class="bg-white shadow-sm border-b border-gray-200">
                 <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -249,27 +210,20 @@ const toggleMobileMenu = () => {
                     <div class="flex items-center">
                         <Dropdown align="right" width="48">
                             <template #trigger>
-                                <button
-                                    type="button"
-                                    class="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none"
-                                >
+                                <button type="button"
+                                    class="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none">
                                     <div class="flex items-center">
-                                        <div class="mr-3 h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-semibold">
+                                        <div
+                                            class="mr-3 h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-semibold">
                                             {{ $page.props.auth.user.name.charAt(0).toUpperCase() }}
                                         </div>
                                         <span class="hidden sm:block">{{ $page.props.auth.user.name }}</span>
                                     </div>
-                                    <svg
-                                        class="ml-2 h-4 w-4"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        viewBox="0 0 20 20"
-                                        fill="currentColor"
-                                    >
-                                        <path
-                                            fill-rule="evenodd"
+                                    <svg class="ml-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                                        fill="currentColor">
+                                        <path fill-rule="evenodd"
                                             d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                            clip-rule="evenodd"
-                                        />
+                                            clip-rule="evenodd" />
                                     </svg>
                                 </button>
                             </template>

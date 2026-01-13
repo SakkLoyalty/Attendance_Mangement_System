@@ -7,54 +7,80 @@ use App\Models\Teacher;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 class TeacherController extends Controller
 {
     /**
      * Display a listing of teachers.
      */
-    public function index(): JsonResponse
+    public function index()
     {
-        $teachers = Teacher::with('schedules')->get();
-        
-        return response()->json([
-            'success' => true,
-            'data' => $teachers
-        ], 200);
+        $teachers = Teacher::all();
+
+        // Check if request wants JSON (API) or HTML (Web)
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $teachers
+            ], 200);
+        }
+
+        // Return Inertia response for web
+        return Inertia::render('Teachers/Index', [
+            'teachers' => $teachers,
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new teacher.
+     */
+    public function create()
+    {
+        return Inertia::render('Teachers/Create');
     }
 
     /**
      * Store a newly created teacher.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request)
     {
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
-                'email' => 'nullable|email|unique:teachers,email',
+                'email' => 'required|email|unique:teachers,email',
                 'phone' => 'nullable|string|max:20',
-                'bio' => 'nullable|string',
+                'address' => 'nullable|string',
+                'status' => 'required|in:active,inactive',
             ]);
 
             $teacher = Teacher::create($validated);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Teacher created successfully',
-                'data' => $teacher
-            ], 201);
+            // Check if request wants JSON (API) or HTML (Web)
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Teacher created successfully',
+                    'data' => $teacher
+                ], 201);
+            }
 
+            return redirect()->route('teachers.index')
+                ->with('success', 'Teacher created successfully');
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            throw $e;
         }
     }
 
     /**
-     * Display the specified teacher.
+     * Display the specified teacher (API only).
      */
     public function show(string $id): JsonResponse
     {
@@ -74,63 +100,96 @@ class TeacherController extends Controller
     }
 
     /**
+     * Show the form for editing the specified teacher.
+     */
+    public function edit(string $id)
+    {
+        $teacher = Teacher::findOrFail($id);
+
+        return Inertia::render('Teachers/Edit', [
+            'teacher' => $teacher,
+        ]);
+    }
+
+    /**
      * Update the specified teacher.
      */
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request, string $id)
     {
         $teacher = Teacher::find($id);
 
         if (!$teacher) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Teacher not found'
-            ], 404);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Teacher not found'
+                ], 404);
+            }
+            abort(404);
         }
 
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
-                'email' => 'nullable|email|unique:teachers,email,' . $id,
+                'email' => 'required|email|unique:teachers,email,' . $id,
                 'phone' => 'nullable|string|max:20',
-                'bio' => 'nullable|string',
+                'address' => 'nullable|string',
+                'status' => 'required|in:active,inactive',
             ]);
 
             $teacher->update($validated);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Teacher updated successfully',
-                'data' => $teacher
-            ], 200);
+            // Check if request wants JSON (API) or HTML (Web)
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Teacher updated successfully',
+                    'data' => $teacher
+                ], 200);
+            }
 
+            return redirect()->route('teachers.index')
+                ->with('success', 'Teacher updated successfully');
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            throw $e;
         }
     }
 
     /**
      * Remove the specified teacher.
      */
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id)
     {
         $teacher = Teacher::find($id);
 
         if (!$teacher) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Teacher not found'
-            ], 404);
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Teacher not found'
+                ], 404);
+            }
+            abort(404);
         }
 
         $teacher->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Teacher deleted successfully'
-        ], 200);
+        // Check if request wants JSON (API) or HTML (Web)
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Teacher deleted successfully'
+            ], 200);
+        }
+
+        return redirect()->route('teachers.index')
+            ->with('success', 'Teacher deleted successfully');
     }
 }
