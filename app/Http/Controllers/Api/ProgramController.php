@@ -8,26 +8,47 @@ use App\Models\Major;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 class ProgramController extends Controller
 {
     /**
      * Display a listing of programs.
      */
-    public function index(): JsonResponse
+    public function index()
     {
         $programs = Program::with('major')->get();
         
-        return response()->json([
-            'success' => true,
-            'data' => $programs
-        ], 200);
+        // Check if request wants JSON (API) or HTML (Web)
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $programs
+            ], 200);
+        }
+
+        // Return Inertia response for web
+        return Inertia::render('Programs/Index', [
+            'programs' => $programs,
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new program.
+     */
+    public function create()
+    {
+        $majors = Major::all();
+        
+        return Inertia::render('Programs/Create', [
+            'majors' => $majors,
+        ]);
     }
 
     /**
      * Store a newly created program.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request)
     {
         try {
             $validated = $request->validate([
@@ -39,23 +60,32 @@ class ProgramController extends Controller
             $program = Program::create($validated);
             $program->load('major');
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Program created successfully',
-                'data' => $program
-            ], 201);
+            // Check if request wants JSON (API) or HTML (Web)
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Program created successfully',
+                    'data' => $program
+                ], 201);
+            }
+
+            return redirect()->route('programs.index')
+                ->with('success', 'Program created successfully');
 
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            throw $e;
         }
     }
 
     /**
-     * Display the specified program.
+     * Display the specified program (API only).
      */
     public function show(string $id): JsonResponse
     {
@@ -75,17 +105,34 @@ class ProgramController extends Controller
     }
 
     /**
+     * Show the form for editing the specified program.
+     */
+    public function edit(string $id)
+    {
+        $program = Program::with('major')->findOrFail($id);
+        $majors = Major::all();
+
+        return Inertia::render('Programs/Edit', [
+            'program' => $program,
+            'majors' => $majors,
+        ]);
+    }
+
+    /**
      * Update the specified program.
      */
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request, string $id)
     {
         $program = Program::find($id);
 
         if (!$program) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Program not found'
-            ], 404);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Program not found'
+                ], 404);
+            }
+            abort(404);
         }
 
         try {
@@ -98,45 +145,63 @@ class ProgramController extends Controller
             $program->update($validated);
             $program->load('major');
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Program updated successfully',
-                'data' => $program
-            ], 200);
+            // Check if request wants JSON (API) or HTML (Web)
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Program updated successfully',
+                    'data' => $program
+                ], 200);
+            }
+
+            return redirect()->route('programs.index')
+                ->with('success', 'Program updated successfully');
 
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            throw $e;
         }
     }
 
     /**
      * Remove the specified program.
      */
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id)
     {
         $program = Program::find($id);
 
         if (!$program) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Program not found'
-            ], 404);
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Program not found'
+                ], 404);
+            }
+            abort(404);
         }
 
         $program->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Program deleted successfully'
-        ], 200);
+        // Check if request wants JSON (API) or HTML (Web)
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Program deleted successfully'
+            ], 200);
+        }
+
+        return redirect()->route('programs.index')
+            ->with('success', 'Program deleted successfully');
     }
 
     /**
-     * Get programs by major.
+     * Get programs by major (API only).
      */
     public function getByMajor(string $majorId): JsonResponse
     {

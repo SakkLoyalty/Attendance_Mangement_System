@@ -16,114 +16,85 @@ use App\Http\Controllers\Api\AttendanceController;
 |--------------------------------------------------------------------------
 */
 
-// Major Routes
-Route::prefix('majors')->group(function () {
-    // Route::get('/', [MajorController::class, 'index']);
-    // Route::post('/', [MajorController::class, 'store']);
-    // Route::get('/{id}', [MajorController::class, 'show']);
-    // Route::put('/{id}', [MajorController::class, 'update']);
-    // Route::delete('/{id}', [MajorController::class, 'destroy']);
-    
-    // Get programs by major
-    Route::get('/{id}/programs', [ProgramController::class, 'getByMajor']);
+// Public API routes (Read-only - require authentication)
+Route::middleware('auth:sanctum')->group(function () {
+    // Major Routes (Read only)
+    Route::get('/majors', [MajorController::class, 'index']);
+    Route::get('/majors/{id}', [MajorController::class, 'show']);
+
+    // Program Routes (Read only)
+    Route::get('/programs', [ProgramController::class, 'index']);
+    Route::get('/programs/{id}', [ProgramController::class, 'show']);
+    Route::get('/majors/{id}/programs', [ProgramController::class, 'getByMajor']);
+
+    // Teacher Routes (Read only)
+    Route::get('/teachers', [TeacherController::class, 'index']);
+    Route::get('/teachers/{id}', [TeacherController::class, 'show']);
+
+    // Class Routes (Read only)
+    Route::get('/classes', [ClassController::class, 'index']);
+    Route::get('/classes/{id}', [ClassController::class, 'show']);
+    Route::get('/programs/{id}/classes', [ClassController::class, 'getByProgram']);
+
+    // Schedule Routes (Read only)
+    Route::get('/schedules', [ScheduleController::class, 'index']);
+    Route::get('/schedules/{id}', [ScheduleController::class, 'show']);
+    Route::get('/classes/{id}/schedules', [ScheduleController::class, 'getByClass']);
+
+    // Student Routes (Read only for own data)
+    Route::get('/students/{id}/classes', [StudentController::class, 'getClasses']);
+    Route::get('/students/{id}/attendances', [StudentController::class, 'getAttendances']);
+
+    // Attendance Routes (Students can mark their own attendance)
+    Route::post('/attendances/mark', [AttendanceController::class, 'markAttendance']);
+    Route::get('/attendances/student/{id}/stats', [AttendanceController::class, 'getStudentStats']);
 });
 
-// Program Routes
-Route::prefix('programs')->group(function () {
-    Route::get('/', [ProgramController::class, 'index']);
-    Route::post('/', [ProgramController::class, 'store']);
-    Route::get('/{id}', [ProgramController::class, 'show']);
-    Route::put('/{id}', [ProgramController::class, 'update']);
-    Route::delete('/{id}', [ProgramController::class, 'destroy']);
-    
-    // Get classes by program
-    Route::get('/{id}/classes', [ClassController::class, 'getByProgram']);
+// Staff-only API routes (Create, Update, Delete)
+Route::middleware(['auth:sanctum', 'staff'])->group(function () {
+    // Major Routes (Staff only)
+    Route::post('/majors', [MajorController::class, 'store']);
+    Route::put('/majors/{id}', [MajorController::class, 'update']);
+    Route::delete('/majors/{id}', [MajorController::class, 'destroy']);
+
+    // Program Routes (Staff only)
+    Route::post('/programs', [ProgramController::class, 'store']);
+    Route::put('/programs/{id}', [ProgramController::class, 'update']);
+    Route::delete('/programs/{id}', [ProgramController::class, 'destroy']);
+
+    // Teacher Routes (Staff only)
+    Route::post('/teachers', [TeacherController::class, 'store']);
+    Route::put('/teachers/{id}', [TeacherController::class, 'update']);
+    Route::delete('/teachers/{id}', [TeacherController::class, 'destroy']);
+
+    // Class Routes (Staff only)
+    Route::post('/classes', [ClassController::class, 'store']);
+    Route::put('/classes/{id}', [ClassController::class, 'update']);
+    Route::delete('/classes/{id}', [ClassController::class, 'destroy']);
+
+    // Schedule Routes (Staff only)
+    Route::post('/schedules', [ScheduleController::class, 'store']);
+    Route::put('/schedules/{id}', [ScheduleController::class, 'update']);
+    Route::delete('/schedules/{id}', [ScheduleController::class, 'destroy']);
+
+    // Student Routes (Staff only)
+    Route::get('/students', [StudentController::class, 'index']);
+    Route::post('/students', [StudentController::class, 'store']);
+    Route::get('/students/{id}', [StudentController::class, 'show']);
+    Route::put('/students/{id}', [StudentController::class, 'update']);
+    Route::delete('/students/{id}', [StudentController::class, 'destroy']);
+    Route::post('/students/{id}/reset-password', [StudentController::class, 'resetPassword']);
+
+    // Enrollment Routes (Staff only)
+    Route::post('/enrollments/enroll', [EnrollmentController::class, 'enroll']);
+    Route::post('/enrollments/unenroll', [EnrollmentController::class, 'unenroll']);
+    Route::post('/enrollments/bulk-enroll', [EnrollmentController::class, 'bulkEnroll']);
+    Route::post('/enrollments/bulk-unenroll', [EnrollmentController::class, 'bulkUnenroll']);
+    Route::get('/classes/{id}/students', [EnrollmentController::class, 'getClassStudents']);
+
+    // Attendance Routes (Staff only - for viewing and management)
+    Route::get('/attendances', [AttendanceController::class, 'index']);
+    Route::get('/attendances/schedule/{id}', [AttendanceController::class, 'getBySchedule']);
+    Route::get('/attendances/class/{id}', [AttendanceController::class, 'getByClass']);
+    Route::delete('/attendances/{id}', [AttendanceController::class, 'destroy']);
 });
-
-// Teacher Routes
-Route::prefix('teachers')->group(function () {
-    Route::get('/', [TeacherController::class, 'index']);
-    Route::post('/', [TeacherController::class, 'store']);
-    Route::get('/{id}', [TeacherController::class, 'show']);
-    Route::put('/{id}', [TeacherController::class, 'update']);
-    Route::delete('/{id}', [TeacherController::class, 'destroy']);
-});
-
-// Class Routes
-Route::prefix('classes')->group(function () {
-    Route::get('/', [ClassController::class, 'index']);
-    Route::post('/', [ClassController::class, 'store']);
-    Route::get('/{id}', [ClassController::class, 'show']);
-    Route::put('/{id}', [ClassController::class, 'update']);
-    Route::delete('/{id}', [ClassController::class, 'destroy']);
-    
-    // Get schedules by class
-    Route::get('/{id}/schedules', [ScheduleController::class, 'getByClass']);
-});
-
-// Schedule Routes
-Route::prefix('schedules')->group(function () {
-    Route::get('/', [ScheduleController::class, 'index']);
-    Route::post('/', [ScheduleController::class, 'store']);
-    Route::get('/{id}', [ScheduleController::class, 'show']);
-    Route::put('/{id}', [ScheduleController::class, 'update']);
-    Route::delete('/{id}', [ScheduleController::class, 'destroy']);
-});
-
-// Student Routes
-Route::prefix('students')->group(function () {
-    Route::get('/', [StudentController::class, 'index']);
-    Route::post('/', [StudentController::class, 'store']);
-    Route::get('/{id}', [StudentController::class, 'show']);
-    Route::put('/{id}', [StudentController::class, 'update']);
-    Route::delete('/{id}', [StudentController::class, 'destroy']);
-    
-    // Get student's classes
-    Route::get('/{id}/classes', [StudentController::class, 'getClasses']);
-    
-    // Get student's attendance history
-    Route::get('/{id}/attendances', [StudentController::class, 'getAttendances']);
-    
-    // Reset student password
-    Route::post('/{id}/reset-password', [StudentController::class, 'resetPassword']);
-});
-
-// Enrollment Routes
-Route::prefix('enrollments')->group(function () {
-    Route::post('/enroll', [EnrollmentController::class, 'enroll']);
-    Route::post('/unenroll', [EnrollmentController::class, 'unenroll']);
-    Route::post('/bulk-enroll', [EnrollmentController::class, 'bulkEnroll']);
-    Route::post('/bulk-unenroll', [EnrollmentController::class, 'bulkUnenroll']);
-});
-
-// Get students by class
-Route::get('classes/{id}/students', [EnrollmentController::class, 'getClassStudents']);
-
-// Attendance Routes
-Route::prefix('attendances')->group(function () {
-    Route::post('/mark', [AttendanceController::class, 'markAttendance']);
-    Route::get('/', [AttendanceController::class, 'index']);
-    Route::delete('/{id}', [AttendanceController::class, 'destroy']);
-    
-    // Get attendance by schedule
-    Route::get('/schedule/{id}', [AttendanceController::class, 'getBySchedule']);
-    
-    // Get attendance by class
-    Route::get('/class/{id}', [AttendanceController::class, 'getByClass']);
-    
-    // Get student attendance statistics
-    Route::get('/student/{id}/stats', [AttendanceController::class, 'getStudentStats']);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Alternative: Using apiResource (shorthand)
-|--------------------------------------------------------------------------
-| You can replace the above with:
-|
-| Route::apiResource('majors', MajorController::class);
-| Route::apiResource('programs', ProgramController::class);
-| Route::apiResource('teachers', TeacherController::class);
-| Route::apiResource('classes', ClassController::class);
-| Route::apiResource('schedules', ScheduleController::class);
-*/
