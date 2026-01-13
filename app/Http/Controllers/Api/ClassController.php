@@ -8,67 +8,90 @@ use App\Models\Program;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 class ClassController extends Controller
 {
     /**
      * Display a listing of classes.
      */
-    public function index(): JsonResponse
+    public function index()
     {
-        $classes = ClassModel::with(['program.major', 'schedules'])->get();
-        
-        return response()->json([
-            'success' => true,
-            'data' => $classes
-        ], 200);
+        $classes = ClassModel::with('program.major')->get();
+
+        // Check if request wants JSON (API) or HTML (Web)
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $classes
+            ], 200);
+        }
+
+        // Return Inertia response for web
+        return Inertia::render('Classes/Index', [
+            'classes' => $classes,
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new class.
+     */
+    public function create()
+    {
+        $programs = Program::with('major')->get();
+
+        return Inertia::render('Classes/Create', [
+            'programs' => $programs,
+        ]);
     }
 
     /**
      * Store a newly created class.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request)
     {
         try {
             $validated = $request->validate([
                 'program_id' => 'required|exists:programs,id',
                 'name' => 'required|string|max:255',
-                'code' => 'required|string|max:50|unique:classes,code',
-                'room' => 'nullable|string|max:100',
+                'code' => 'required|string|max:255|unique:classes,code',
+                'room' => 'nullable|string|max:255',
                 'latitude' => 'required|numeric|between:-90,90',
                 'longitude' => 'required|numeric|between:-180,180',
-                'radius' => 'nullable|integer|min:1|max:1000', // radius in meters
             ]);
-
-            // Set default radius if not provided
-            if (!isset($validated['radius'])) {
-                $validated['radius'] = 50; // default 50 meters
-            }
 
             $class = ClassModel::create($validated);
             $class->load('program.major');
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Class created successfully',
-                'data' => $class
-            ], 201);
+            // Check if request wants JSON (API) or HTML (Web)
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Class created successfully',
+                    'data' => $class
+                ], 201);
+            }
 
+            return redirect()->route('classes.index')
+                ->with('success', 'Class created successfully');
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            throw $e;
         }
     }
 
     /**
-     * Display the specified class.
+     * Display the specified class (API only).
      */
     public function show(string $id): JsonResponse
     {
-        $class = ClassModel::with(['program.major', 'schedules.teacher', 'students'])->find($id);
+        $class = ClassModel::with(['program.major', 'schedules', 'enrollments.student'])->find($id);
 
         if (!$class) {
             return response()->json([
@@ -84,72 +107,105 @@ class ClassController extends Controller
     }
 
     /**
+     * Show the form for editing the specified class.
+     */
+    public function edit(string $id)
+    {
+        $class = ClassModel::with('program.major')->findOrFail($id);
+        $programs = Program::with('major')->get();
+
+        return Inertia::render('Classes/Edit', [
+            'classData' => $class,
+            'programs' => $programs,
+        ]);
+    }
+
+    /**
      * Update the specified class.
      */
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request, string $id)
     {
         $class = ClassModel::find($id);
 
         if (!$class) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Class not found'
-            ], 404);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Class not found'
+                ], 404);
+            }
+            abort(404);
         }
 
         try {
             $validated = $request->validate([
                 'program_id' => 'required|exists:programs,id',
                 'name' => 'required|string|max:255',
-                'code' => 'required|string|max:50|unique:classes,code,' . $id,
-                'room' => 'nullable|string|max:100',
+                'code' => 'required|string|max:255|unique:classes,code,' . $id,
+                'room' => 'nullable|string|max:255',
                 'latitude' => 'required|numeric|between:-90,90',
                 'longitude' => 'required|numeric|between:-180,180',
-                'radius' => 'nullable|integer|min:1|max:1000',
             ]);
 
             $class->update($validated);
             $class->load('program.major');
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Class updated successfully',
-                'data' => $class
-            ], 200);
+            // Check if request wants JSON (API) or HTML (Web)
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Class updated successfully',
+                    'data' => $class
+                ], 200);
+            }
 
+            return redirect()->route('classes.index')
+                ->with('success', 'Class updated successfully');
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            throw $e;
         }
     }
 
     /**
      * Remove the specified class.
      */
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id)
     {
         $class = ClassModel::find($id);
 
         if (!$class) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Class not found'
-            ], 404);
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Class not found'
+                ], 404);
+            }
+            abort(404);
         }
 
         $class->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Class deleted successfully'
-        ], 200);
+        // Check if request wants JSON (API) or HTML (Web)
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Class deleted successfully'
+            ], 200);
+        }
+
+        return redirect()->route('classes.index')
+            ->with('success', 'Class deleted successfully');
     }
 
     /**
-     * Get classes by program.
+     * Get classes by program (API only).
      */
     public function getByProgram(string $programId): JsonResponse
     {
@@ -163,12 +219,69 @@ class ClassController extends Controller
         }
 
         $classes = ClassModel::where('program_id', $programId)
-                            ->with(['schedules.teacher'])
-                            ->get();
+            ->with('program.major')
+            ->get();
 
         return response()->json([
             'success' => true,
             'data' => $classes
+        ], 200);
+    }
+
+    /**
+     * Validate GPS location for attendance (API only).
+     */
+    public function validateLocation(Request $request, string $id): JsonResponse
+    {
+        $class = ClassModel::find($id);
+
+        if (!$class) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Class not found'
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
+
+        // Calculate distance using Haversine formula
+        $earthRadius = 6371000; // meters
+        $latFrom = deg2rad($class->latitude);
+        $lonFrom = deg2rad($class->longitude);
+        $latTo = deg2rad($validated['latitude']);
+        $lonTo = deg2rad($validated['longitude']);
+
+        $latDelta = $latTo - $latFrom;
+        $lonDelta = $lonTo - $lonFrom;
+
+        $a = sin($latDelta / 2) * sin($latDelta / 2) +
+            cos($latFrom) * cos($latTo) *
+            sin($lonDelta / 2) * sin($lonDelta / 2);
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+        $distance = $earthRadius * $c;
+
+        // Use radius from class or default 50m
+        $allowedRadius = $class->radius ?? 50;
+        $isWithinRange = $distance <= $allowedRadius;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'distance' => round($distance, 2),
+                'allowed_radius' => $allowedRadius,
+                'is_within_range' => $isWithinRange,
+                'class_location' => [
+                    'latitude' => $class->latitude,
+                    'longitude' => $class->longitude,
+                ],
+                'user_location' => [
+                    'latitude' => $validated['latitude'],
+                    'longitude' => $validated['longitude'],
+                ]
+            ]
         ], 200);
     }
 }
