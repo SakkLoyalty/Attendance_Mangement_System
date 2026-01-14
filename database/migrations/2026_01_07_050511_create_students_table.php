@@ -14,9 +14,13 @@ return new class extends Migration
         Schema::create('students', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->string('student_id_number')->unique();
-            $table->foreignId('program_id')->constrained()->onDelete('cascade');
-            $table->date('enrollment_date')->nullable();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->string('student_id')->unique();
+            $table->foreignId('generation_id')->nullable()->constrained()->onDelete('set null');
+            $table->string('phone')->nullable();
+            $table->text('address')->nullable();
+            $table->enum('status', ['active', 'inactive'])->default('active');
             $table->timestamps();
         });
     }

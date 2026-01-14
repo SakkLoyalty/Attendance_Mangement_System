@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
 
 class ClassModel extends Model
@@ -12,7 +13,7 @@ class ClassModel extends Model
     protected $table = 'classes';
 
     protected $fillable = [
-        'program_id',
+        'generation_id',
         'name',
         'code',
         'room',
@@ -28,11 +29,26 @@ class ClassModel extends Model
     ];
 
     /**
+     * Get the generation that owns the class.
+     */
+    public function generation(): BelongsTo
+    {
+        return $this->belongsTo(Generation::class);
+    }
+
+    /**
      * Get the program that owns the class.
      */
     public function program()
     {
-        return $this->belongsTo(Program::class);
+        return $this->hasOneThrough(
+            Program::class,
+            Generation::class,
+            'id',
+            'id',
+            'generation_id',
+            'program_id'
+        );
     }
 
     /**
@@ -49,6 +65,6 @@ class ClassModel extends Model
     public function students()
     {
         return $this->belongsToMany(Student::class, 'class_student', 'class_id', 'student_id')
-                    ->withTimestamps();
+            ->withTimestamps();
     }
 }

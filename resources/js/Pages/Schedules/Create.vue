@@ -2,8 +2,10 @@
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import SidebarLayout from '@/Layouts/SidebarLayout.vue';
+import { computed } from 'vue';
 
 const props = defineProps({
     classes: {
@@ -22,6 +24,7 @@ const form = useForm({
     day_of_week: '',
     start_time: '',
     end_time: '',
+    late_tolerance: 15,
     status: 'active',
 });
 
@@ -34,6 +37,24 @@ const daysOfWeek = [
     { value: 'saturday', label: 'Saturday' },
     { value: 'sunday', label: 'Sunday' },
 ];
+
+// Transform classes for SearchableSelect component
+const classOptions = computed(() => {
+    return props.classes.map(cls => ({
+        value: cls.id,
+        label: `${cls.name} (${cls.code})`,
+        sublabel: `${cls.generation?.program?.name || 'N/A'} • Gen ${cls.generation?.generation_number || 'N/A'} • ${cls.room || 'No room'}`
+    }));
+});
+
+// Transform teachers for SearchableSelect component
+const teacherOptions = computed(() => {
+    return props.teachers.map(teacher => ({
+        value: teacher.id,
+        label: teacher.name,
+        sublabel: teacher.email
+    }));
+});
 
 const submit = () => {
     form.post(route('schedules.store'), {
@@ -76,39 +97,39 @@ const submit = () => {
 
                 <!-- Form Body -->
                 <form @submit.prevent="submit" class="px-6 py-6 space-y-6">
-                    <!-- Class Selection -->
+                    <!-- Class Selection (Searchable) -->
                     <div>
-                        <label for="class_id" class="block text-sm font-medium text-gray-700 required">
+                        <label class="block text-sm font-medium text-gray-700 mb-2 required">
                             Class
                         </label>
-                        <select id="class_id" v-model="form.class_id"
-                            class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
-                            :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.class_id }">
-                            <option value="">Select a class</option>
-                            <option v-for="classItem in classes" :key="classItem.id" :value="classItem.id">
-                                {{ classItem.name }} ({{ classItem.code }}) - {{ classItem.program?.name }}
-                            </option>
-                        </select>
-                        <p v-if="form.errors.class_id" class="mt-2 text-sm text-red-600">
-                            {{ form.errors.class_id }}
+                        <SearchableSelect
+                            v-model="form.class_id"
+                            :options="classOptions"
+                            :error="form.errors.class_id"
+                            placeholder="Search or select a class..."
+                            :required="true"
+                        />
+                        <InputError class="mt-2" :message="form.errors.class_id" />
+                        <p class="mt-2 text-sm text-gray-500">
+                            Type to search by class name, code, or program
                         </p>
                     </div>
 
-                    <!-- Teacher Selection -->
+                    <!-- Teacher Selection (Searchable) -->
                     <div>
-                        <label for="teacher_id" class="block text-sm font-medium text-gray-700 required">
+                        <label class="block text-sm font-medium text-gray-700 mb-2 required">
                             Teacher
                         </label>
-                        <select id="teacher_id" v-model="form.teacher_id"
-                            class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
-                            :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.teacher_id }">
-                            <option value="">Select a teacher</option>
-                            <option v-for="teacher in teachers" :key="teacher.id" :value="teacher.id">
-                                {{ teacher.name }} ({{ teacher.email }})
-                            </option>
-                        </select>
-                        <p v-if="form.errors.teacher_id" class="mt-2 text-sm text-red-600">
-                            {{ form.errors.teacher_id }}
+                        <SearchableSelect
+                            v-model="form.teacher_id"
+                            :options="teacherOptions"
+                            :error="form.errors.teacher_id"
+                            placeholder="Search or select a teacher..."
+                            :required="true"
+                        />
+                        <InputError class="mt-2" :message="form.errors.teacher_id" />
+                        <p class="mt-2 text-sm text-gray-500">
+                            Type to search by teacher name or email
                         </p>
                     </div>
 
@@ -119,15 +140,14 @@ const submit = () => {
                         </label>
                         <select id="day_of_week" v-model="form.day_of_week"
                             class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
-                            :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.day_of_week }">
+                            :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.day_of_week }"
+                            required>
                             <option value="">Select a day</option>
                             <option v-for="day in daysOfWeek" :key="day.value" :value="day.value">
                                 {{ day.label }}
                             </option>
                         </select>
-                        <p v-if="form.errors.day_of_week" class="mt-2 text-sm text-red-600">
-                            {{ form.errors.day_of_week }}
-                        </p>
+                        <InputError class="mt-2" :message="form.errors.day_of_week" />
                     </div>
 
                     <!-- Time Range -->
@@ -137,6 +157,7 @@ const submit = () => {
                             <InputLabel for="start_time" value="Start Time" class="required" />
                             <input id="start_time" v-model="form.start_time" type="time"
                                 class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                                :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.start_time }"
                                 required />
                             <InputError class="mt-2" :message="form.errors.start_time" />
                         </div>
@@ -146,9 +167,46 @@ const submit = () => {
                             <InputLabel for="end_time" value="End Time" class="required" />
                             <input id="end_time" v-model="form.end_time" type="time"
                                 class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                                :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.end_time }"
                                 required />
                             <InputError class="mt-2" :message="form.errors.end_time" />
                         </div>
+                    </div>
+
+                    <!-- Late Tolerance -->
+                    <div>
+                        <InputLabel for="late_tolerance" value="Late Tolerance (Minutes)" class="required" />
+                        <TextInput 
+                            id="late_tolerance" 
+                            v-model="form.late_tolerance" 
+                            type="number" 
+                            class="mt-2 block w-full" 
+                            required
+                            min="0"
+                            max="60"
+                            placeholder="e.g., 15" 
+                        />
+                        <InputError class="mt-2" :message="form.errors.late_tolerance" />
+                        <p class="mt-2 text-sm text-gray-500">
+                            How many minutes after start time students can still check in
+                        </p>
+                    </div>
+
+                    <!-- Status -->
+                    <div>
+                        <label for="status" class="block text-sm font-medium text-gray-700 required">
+                            Status
+                        </label>
+                        <select id="status" v-model="form.status"
+                            class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                            :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.status }">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                        <InputError class="mt-2" :message="form.errors.status" />
+                        <p class="mt-2 text-sm text-gray-500">
+                            Only active schedules are available for attendance
+                        </p>
                     </div>
 
                     <!-- Duration Info -->
@@ -160,24 +218,13 @@ const submit = () => {
                             </svg>
                             <div class="ml-3">
                                 <p class="text-sm text-blue-800">
-                                    Class duration: {{ form.start_time }} - {{ form.end_time }}
+                                    <strong>Class Schedule:</strong> {{ form.start_time }} - {{ form.end_time }}
+                                </p>
+                                <p class="text-sm text-blue-700 mt-1">
+                                    <strong>Check-in Window:</strong> {{ form.start_time }} - {{ form.start_time }} + {{ form.late_tolerance }} min
                                 </p>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Status -->
-                    <div>
-                        <InputLabel for="status" value="Status" class="required" />
-                        <select id="status" v-model="form.status"
-                            class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors">
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
-                        </select>
-                        <InputError class="mt-2" :message="form.errors.status" />
-                        <p class="mt-2 text-sm text-gray-500">
-                            Only active schedules will be available for attendance
-                        </p>
                     </div>
 
                     <!-- Form Actions -->

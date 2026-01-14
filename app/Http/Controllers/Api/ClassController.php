@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\Program;
+use App\Models\Generation;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +18,7 @@ class ClassController extends Controller
      */
     public function index()
     {
-        $classes = ClassModel::with('program.major')->get();
+        $classes = ClassModel::with('generation.program.major')->get();
 
         // Check if request wants JSON (API) or HTML (Web)
         if (request()->expectsJson()) {
@@ -38,10 +39,13 @@ class ClassController extends Controller
      */
     public function create()
     {
-        $programs = Program::with('major')->get();
+        $generations = Generation::with('program.major')
+            ->where('status', 'active')
+            ->orderBy('year', 'desc')
+            ->get();
 
         return Inertia::render('Classes/Create', [
-            'programs' => $programs,
+            'generations' => $generations,
         ]);
     }
 
@@ -52,7 +56,7 @@ class ClassController extends Controller
     {
         try {
             $validated = $request->validate([
-                'program_id' => 'required|exists:programs,id',
+                'generation_id' => 'required|exists:generations,id',
                 'name' => 'required|string|max:255',
                 'code' => 'required|string|max:255|unique:classes,code',
                 'room' => 'nullable|string|max:255',
@@ -61,7 +65,7 @@ class ClassController extends Controller
             ]);
 
             $class = ClassModel::create($validated);
-            $class->load('program.major');
+            $class->load('generation.program.major');
 
             // Check if request wants JSON (API) or HTML (Web)
             if ($request->expectsJson()) {
@@ -111,12 +115,15 @@ class ClassController extends Controller
      */
     public function edit(string $id)
     {
-        $class = ClassModel::with('program.major')->findOrFail($id);
-        $programs = Program::with('major')->get();
+        $class = ClassModel::with('generation.program.major')->findOrFail($id);
+        $generations = Generation::with('program.major')
+            ->where('status', 'active')
+            ->orderBy('year', 'desc')
+            ->get();
 
         return Inertia::render('Classes/Edit', [
             'classData' => $class,
-            'programs' => $programs,
+            'generations' => $generations,
         ]);
     }
 
@@ -139,7 +146,7 @@ class ClassController extends Controller
 
         try {
             $validated = $request->validate([
-                'program_id' => 'required|exists:programs,id',
+                'generation_id' => 'required|exists:generations,id',
                 'name' => 'required|string|max:255',
                 'code' => 'required|string|max:255|unique:classes,code,' . $id,
                 'room' => 'nullable|string|max:255',
@@ -148,7 +155,7 @@ class ClassController extends Controller
             ]);
 
             $class->update($validated);
-            $class->load('program.major');
+            $class->load('generation.program.major');
 
             // Check if request wants JSON (API) or HTML (Web)
             if ($request->expectsJson()) {

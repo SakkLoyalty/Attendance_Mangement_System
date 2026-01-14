@@ -5,109 +5,129 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\User;
+use App\Models\Generation;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class StudentController extends Controller
 {
     /**
      * Display a listing of students.
      */
-    public function index(): JsonResponse
+    public function index()
     {
-        $students = Student::with(['user', 'program.major', 'classes'])->get();
-        
-        return response()->json([
-            'success' => true,
-            'data' => $students
-        ], 200);
+        $students = Student::with('generation.program.major')->get();
+
+        // Check if request wants JSON (API) or HTML (Web)
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $students
+            ], 200);
+        }
+
+        // Return Inertia response for web
+        return Inertia::render('Students/Index', [
+            'students' => $students,
+        ]);
     }
 
     /**
-     * Store a newly created student with user account.
+     * Show the form for creating a new student.
      */
-    public function store(Request $request): JsonResponse
+    public function create()
+    {
+        $generations = Generation::with('program.major')
+            ->where('status', 'active')
+            ->orderBy('year', 'desc')
+            ->get();
+
+        return Inertia::render('Students/Create', [
+            'generations' => $generations,
+        ]);
+    }
+
+    /**
+     * Store a newly created student.
+     */
+    public function store(Request $request)
     {
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:users,email',
-                'password' => 'nullable|string|min:8', // Optional: staff can set password or it will be auto-generated
-                'student_id_number' => 'required|string|unique:students,student_id_number',
-                'program_id' => 'required|exists:programs,id',
-                'enrollment_date' => 'nullable|date',
+                'password' => 'required|string|min:8|confirmed',
+                'student_id' => 'required|string|max:255|unique:students,student_id',
+                'generation_id' => 'required|exists:generations,id',
+                'phone' => 'nullable|string|max:20',
+                'address' => 'nullable|string',
+                'status' => 'required|in:active,inactive',
             ]);
 
-            // Start database transaction
             DB::beginTransaction();
 
             try {
-                // Generate password if not provided
-                $password = $validated['password'] ?? Str::random(12);
-                $plainPassword = $password; // Store for response
-
                 // Create user account
                 $user = User::create([
                     'name' => $validated['name'],
                     'email' => $validated['email'],
-                    'password' => Hash::make($password),
+                    'password' => Hash::make($validated['password']),
                     'role' => 'student',
                 ]);
 
-                // Create student profile
+                // Create student record
                 $student = Student::create([
                     'user_id' => $user->id,
-                    'student_id_number' => $validated['student_id_number'],
-                    'program_id' => $validated['program_id'],
-                    'enrollment_date' => $validated['enrollment_date'] ?? now(),
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'student_id' => $validated['student_id'],
+                    'generation_id' => $validated['generation_id'],
+                    'phone' => $validated['phone'],
+                    'address' => $validated['address'],
+                    'status' => $validated['status'],
                 ]);
 
-                $student->load(['user', 'program.major']);
+                $student->load('generation.program.major');
 
                 DB::commit();
 
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Student created successfully',
-                    'data' => [
-                        'student' => $student,
-                        'credentials' => [
-                            'email' => $user->email,
-                            'password' => $validated['password'] ? null : $plainPassword, // Only show if auto-generated
-                        ]
-                    ]
-                ], 201);
+                // Check if request wants JSON (API) or HTML (Web)
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Student created successfully',
+                        'data' => $student
+                    ], 201);
+                }
 
+                return redirect()->route('students.index')
+                    ->with('success', 'Student created successfully');
             } catch (\Exception $e) {
                 DB::rollBack();
                 throw $e;
             }
-
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to create student',
-                'error' => $e->getMessage()
-            ], 500);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            throw $e;
         }
     }
 
     /**
-     * Display the specified student.
+     * Display the specified student (API only).
      */
     public function show(string $id): JsonResponse
     {
-        $student = Student::with(['user', 'program.major', 'classes.schedules', 'attendances'])->find($id);
+        $student = Student::with(['generation.program.major', 'attendances'])->find($id);
 
         if (!$student) {
             return response()->json([
@@ -123,199 +143,189 @@ class StudentController extends Controller
     }
 
     /**
+     * Show the form for editing the specified student.
+     */
+    public function edit(string $id)
+    {
+        $student = Student::with('generation.program.major')->findOrFail($id);
+        $generations = Generation::with('program.major')
+            ->where('status', 'active')
+            ->orderBy('year', 'desc')
+            ->get();
+
+        return Inertia::render('Students/Edit', [
+            'student' => $student,
+            'generations' => $generations,
+        ]);
+    }
+
+    /**
      * Update the specified student.
      */
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request, string $id)
     {
-        $student = Student::with('user')->find($id);
+        $student = Student::find($id);
 
         if (!$student) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Student not found'
-            ], 404);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Student not found'
+                ], 404);
+            }
+            abort(404);
         }
 
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:users,email,' . $student->user_id,
-                'student_id_number' => 'required|string|unique:students,student_id_number,' . $id,
-                'program_id' => 'required|exists:programs,id',
-                'enrollment_date' => 'nullable|date',
+                'password' => 'nullable|string|min:8|confirmed',
+                'student_id' => 'required|string|max:255|unique:students,student_id,' . $id,
+                'generation_id' => 'required|exists:generations,id',
+                'phone' => 'nullable|string|max:20',
+                'address' => 'nullable|string',
+                'status' => 'required|in:active,inactive',
             ]);
 
             DB::beginTransaction();
 
             try {
                 // Update user account
-                $student->user->update([
+                $user = User::find($student->user_id);
+                if ($user) {
+                    $userData = [
+                        'name' => $validated['name'],
+                        'email' => $validated['email'],
+                    ];
+
+                    // Only update password if provided
+                    if (!empty($validated['password'])) {
+                        $userData['password'] = Hash::make($validated['password']);
+                    }
+
+                    $user->update($userData);
+                }
+
+                // Update student record
+                $student->update([
                     'name' => $validated['name'],
                     'email' => $validated['email'],
+                    'student_id' => $validated['student_id'],
+                    'generation_id' => $validated['generation_id'],
+                    'phone' => $validated['phone'],
+                    'address' => $validated['address'],
+                    'status' => $validated['status'],
                 ]);
 
-                // Update student profile
-                $student->update([
-                    'student_id_number' => $validated['student_id_number'],
-                    'program_id' => $validated['program_id'],
-                    'enrollment_date' => $validated['enrollment_date'] ?? $student->enrollment_date,
-                ]);
-
-                $student->load(['user', 'program.major']);
+                $student->load('generation.program.major');
 
                 DB::commit();
 
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Student updated successfully',
-                    'data' => $student
-                ], 200);
+                // Check if request wants JSON (API) or HTML (Web)
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Student updated successfully',
+                        'data' => $student
+                    ], 200);
+                }
 
+                return redirect()->route('students.index')
+                    ->with('success', 'Student updated successfully');
             } catch (\Exception $e) {
                 DB::rollBack();
                 throw $e;
             }
-
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to update student',
-                'error' => $e->getMessage()
-            ], 500);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            throw $e;
         }
     }
 
     /**
-     * Remove the specified student and their user account.
+     * Remove the specified student.
      */
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id)
     {
-        $student = Student::with('user')->find($id);
+        $student = Student::find($id);
 
         if (!$student) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Student not found'
-            ], 404);
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Student not found'
+                ], 404);
+            }
+            abort(404);
         }
 
         DB::beginTransaction();
 
         try {
-            $userId = $student->user_id;
-            
-            // Delete student profile (will cascade to enrollments due to foreign key)
-            $student->delete();
-            
             // Delete user account
-            User::find($userId)->delete();
+            if ($student->user_id) {
+                User::find($student->user_id)?->delete();
+            }
+
+            // Delete student record
+            $student->delete();
 
             DB::commit();
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Student and user account deleted successfully'
-            ], 200);
+            // Check if request wants JSON (API) or HTML (Web)
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Student deleted successfully'
+                ], 200);
+            }
 
+            return redirect()->route('students.index')
+                ->with('success', 'Student deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to delete student',
-                'error' => $e->getMessage()
-            ], 500);
+
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to delete student'
+                ], 500);
+            }
+
+            return redirect()->route('students.index')
+                ->with('error', 'Failed to delete student');
         }
     }
 
     /**
-     * Get student's enrolled classes.
+     * Get students by generation (API only).
      */
-    public function getClasses(string $id): JsonResponse
+    public function getByGeneration(string $generationId): JsonResponse
     {
-        $student = Student::find($id);
+        $generation = Generation::find($generationId);
 
-        if (!$student) {
+        if (!$generation) {
             return response()->json([
                 'success' => false,
-                'message' => 'Student not found'
+                'message' => 'Generation not found'
             ], 404);
         }
 
-        $classes = $student->classes()
-                          ->with(['program.major', 'schedules.teacher'])
-                          ->get();
+        $students = Student::where('generation_id', $generationId)
+            ->where('status', 'active')
+            ->with('generation.program.major')
+            ->get();
 
         return response()->json([
             'success' => true,
-            'data' => $classes
+            'data' => $students
         ], 200);
-    }
-
-    /**
-     * Get student's attendance history.
-     */
-    public function getAttendances(string $id): JsonResponse
-    {
-        $student = Student::find($id);
-
-        if (!$student) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Student not found'
-            ], 404);
-        }
-
-        $attendances = $student->attendances()
-                              ->with(['schedule.class', 'schedule.teacher'])
-                              ->orderBy('date', 'desc')
-                              ->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $attendances
-        ], 200);
-    }
-
-    /**
-     * Reset student password (staff only).
-     */
-    public function resetPassword(Request $request, string $id): JsonResponse
-    {
-        $student = Student::with('user')->find($id);
-
-        if (!$student) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Student not found'
-            ], 404);
-        }
-
-        try {
-            $validated = $request->validate([
-                'password' => 'required|string|min:8|confirmed', // requires password_confirmation field
-            ]);
-
-            $student->user->update([
-                'password' => Hash::make($validated['password']),
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Password reset successfully'
-            ], 200);
-
-        } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
-        }
     }
 }

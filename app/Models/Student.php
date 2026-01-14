@@ -11,13 +11,18 @@ class Student extends Model
 
     protected $fillable = [
         'user_id',
-        'student_id_number',
-        'program_id',
-        'enrollment_date',
+        'name',
+        'email',
+        'student_id',
+        'generation_id',
+        'phone',
+        'address',
+        'status',
     ];
 
     protected $casts = [
-        'enrollment_date' => 'date',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
     ];
 
     /**
@@ -29,11 +34,20 @@ class Student extends Model
     }
 
     /**
-     * Get the program that the student is enrolled in.
+     * Get the generation that the student belongs to.
      */
-    public function program()
+    public function generation()
     {
-        return $this->belongsTo(Program::class);
+        return $this->belongsTo(Generation::class);
+    }
+
+    /**
+     * Get the program through generation.
+     * Helper accessor for easier access.
+     */
+    public function getProgramAttribute()
+    {
+        return $this->generation?->program;
     }
 
     /**
@@ -42,7 +56,7 @@ class Student extends Model
     public function classes()
     {
         return $this->belongsToMany(ClassModel::class, 'class_student', 'student_id', 'class_id')
-                    ->withTimestamps();
+            ->withTimestamps();
     }
 
     /**

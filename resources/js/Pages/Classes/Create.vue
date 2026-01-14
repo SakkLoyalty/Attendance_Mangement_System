@@ -5,16 +5,18 @@ import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import SidebarLayout from '@/Layouts/SidebarLayout.vue';
 import { ref } from 'vue';
+import { computed } from 'vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 
 const props = defineProps({
-  programs: {
+  generations: {
     type: Array,
     required: true,
   },
 });
 
 const form = useForm({
-  program_id: '',
+  generation_id: '',
   name: '',
   code: '',
   room: '',
@@ -65,6 +67,16 @@ const getCurrentLocation = () => {
   );
 };
 
+// Transform generations for SearchableSelect component
+const generationOptions = computed(() => {
+  return props.generations.map(gen => ({
+    value: gen.id,
+    label: `${gen.program?.name || 'Unknown Program'} - Gen ${gen.generation_number}`,
+    sublabel: `Year ${gen.year} • ${gen.name || 'No name'} • ${gen.status}`
+  }));
+});
+
+
 const submit = () => {
   form.post(route('classes.store'), {
     onSuccess: () => {
@@ -107,21 +119,16 @@ const submit = () => {
 
         <!-- Form Body -->
         <form @submit.prevent="submit" class="px-6 py-6 space-y-6">
-          <!-- Program Selection -->
-          <div>
-            <label for="program_id" class="block text-sm font-medium text-gray-700 required">
-              Program
+          <!-- Generation Selection (Searchable) -->
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2 required">
+              Generation
             </label>
-            <select id="program_id" v-model="form.program_id"
-              class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
-              :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.program_id }">
-              <option value="">Select a program</option>
-              <option v-for="program in programs" :key="program.id" :value="program.id">
-                {{ program.name }} ({{ program.major?.name }})
-              </option>
-            </select>
-            <p v-if="form.errors.program_id" class="mt-2 text-sm text-red-600">
-              {{ form.errors.program_id }}
+            <SearchableSelect v-model="form.generation_id" :options="generationOptions"
+              :error="form.errors.generation_id" placeholder="Search or select a generation..." :required="true" />
+            <InputError class="mt-2" :message="form.errors.generation_id" />
+            <p class="mt-2 text-sm text-gray-500">
+              Type to search by program name, year, or generation number
             </p>
           </div>
 
