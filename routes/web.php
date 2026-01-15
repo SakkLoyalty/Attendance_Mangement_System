@@ -11,8 +11,10 @@ use App\Http\Controllers\Api\GenerationController;
 use App\Http\Controllers\Api\SubjectController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
+// Homepage - accessible to everyone (including guests)
 Route::get('/', function () {
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
@@ -22,19 +24,52 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+// Role-based Dashboard Routes
+Route::middleware(['auth', 'verified'])->group(function () {
+    // Main dashboard route - redirects to role-specific dashboard
+    Route::get('/dashboard', function () {
+        $user = Auth::user();
 
+        return match ($user->role) {
+            'admin' => redirect()->route('dashboard.admin'),
+            'staff' => redirect()->route('dashboard.staff'),
+            'student' => redirect()->route('dashboard.student'),
+            default => redirect('/')->with('error', 'You do not have access to the dashboard.'),
+        };
+    })->name('dashboard');
+});
+
+// Admin Dashboard - MUST be outside the verified group to avoid duplicate middleware
+Route::get('/dashboard/admin', function () {
+    return Inertia::render('Dashboards/AdminDashboard');
+})->middleware(['auth', 'admin'])->name('dashboard.admin');
+
+// Staff Dashboard
+Route::get('/dashboard/staff', function () {
+    return Inertia::render('Dashboards/StaffDashboard');
+})->middleware(['auth', 'staff'])->name('dashboard.staff');
+
+// Student Dashboard
+Route::get('/dashboard/student', function () {
+    return Inertia::render('Dashboards/StudentDashboard');
+})->middleware(['auth', 'student'])->name('dashboard.student');
+
+// Profile routes
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// Staff-only routes (Create, Update, Delete)
+// Admin-only routes (Full system control)
+Route::middleware(['auth', 'admin'])->group(function () {
+    // Add admin-specific routes here in the future
+});
+
+// Staff routes (Admin and Staff can access - Create, Update, Delete academic data)
 Route::middleware(['auth', 'staff'])->group(function () {
     // Major routes
+    Route::get('/majors', [MajorController::class, 'index'])->name('majors.index');
     Route::get('/majors/create', [MajorController::class, 'create'])->name('majors.create');
     Route::post('/majors', [MajorController::class, 'store'])->name('majors.store');
     Route::get('/majors/{id}/edit', [MajorController::class, 'edit'])->name('majors.edit');
@@ -42,6 +77,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::delete('/majors/{id}', [MajorController::class, 'destroy'])->name('majors.destroy');
 
     // Program routes
+    Route::get('/programs', [ProgramController::class, 'index'])->name('programs.index');
     Route::get('/programs/create', [ProgramController::class, 'create'])->name('programs.create');
     Route::post('/programs', [ProgramController::class, 'store'])->name('programs.store');
     Route::get('/programs/{id}/edit', [ProgramController::class, 'edit'])->name('programs.edit');
@@ -49,6 +85,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::delete('/programs/{id}', [ProgramController::class, 'destroy'])->name('programs.destroy');
 
     // Subject routes
+    Route::get('/subjects', [SubjectController::class, 'index'])->name('subjects.index');
     Route::get('/subjects/create', [SubjectController::class, 'create'])->name('subjects.create');
     Route::post('/subjects', [SubjectController::class, 'store'])->name('subjects.store');
     Route::get('/subjects/{id}/edit', [SubjectController::class, 'edit'])->name('subjects.edit');
@@ -56,6 +93,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::delete('/subjects/{id}', [SubjectController::class, 'destroy'])->name('subjects.destroy');
 
     // Generation routes
+    Route::get('/generations', [GenerationController::class, 'index'])->name('generations.index');
     Route::get('/generations/create', [GenerationController::class, 'create'])->name('generations.create');
     Route::post('/generations', [GenerationController::class, 'store'])->name('generations.store');
     Route::get('/generations/{id}/edit', [GenerationController::class, 'edit'])->name('generations.edit');
@@ -63,6 +101,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::delete('/generations/{id}', [GenerationController::class, 'destroy'])->name('generations.destroy');
 
     // Class routes
+    Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
     Route::get('/classes/create', [ClassController::class, 'create'])->name('classes.create');
     Route::post('/classes', [ClassController::class, 'store'])->name('classes.store');
     Route::get('/classes/{id}/edit', [ClassController::class, 'edit'])->name('classes.edit');
@@ -70,6 +109,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::delete('/classes/{id}', [ClassController::class, 'destroy'])->name('classes.destroy');
 
     // Teacher routes
+    Route::get('/teachers', [TeacherController::class, 'index'])->name('teachers.index');
     Route::get('/teachers/create', [TeacherController::class, 'create'])->name('teachers.create');
     Route::post('/teachers', [TeacherController::class, 'store'])->name('teachers.store');
     Route::get('/teachers/{id}/edit', [TeacherController::class, 'edit'])->name('teachers.edit');
@@ -77,6 +117,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::delete('/teachers/{id}', [TeacherController::class, 'destroy'])->name('teachers.destroy');
 
     // Schedule routes
+    Route::get('/schedules', [ScheduleController::class, 'index'])->name('schedules.index');
     Route::get('/schedules/create', [ScheduleController::class, 'create'])->name('schedules.create');
     Route::post('/schedules', [ScheduleController::class, 'store'])->name('schedules.store');
     Route::get('/schedules/{id}/edit', [ScheduleController::class, 'edit'])->name('schedules.edit');
@@ -84,6 +125,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::delete('/schedules/{id}', [ScheduleController::class, 'destroy'])->name('schedules.destroy');
 
     // Student routes
+    Route::get('/students', [StudentController::class, 'index'])->name('students.index');
     Route::get('/students/create', [StudentController::class, 'create'])->name('students.create');
     Route::post('/students', [StudentController::class, 'store'])->name('students.store');
     Route::get('/students/{id}/edit', [StudentController::class, 'edit'])->name('students.edit');
@@ -91,16 +133,11 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::delete('/students/{id}', [StudentController::class, 'destroy'])->name('students.destroy');
 });
 
-// Public routes (View only - available to all authenticated users)
-Route::middleware('auth')->group(function () {
-    Route::get('/majors', [MajorController::class, 'index'])->name('majors.index');
-    Route::get('/programs', [ProgramController::class, 'index'])->name('programs.index');
-    Route::get('/subjects', [SubjectController::class, 'index'])->name('subjects.index');
-    Route::get('/generations', [GenerationController::class, 'index'])->name('generations.index');
-    Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
-    Route::get('/teachers', [TeacherController::class, 'index'])->name('teachers.index');
-    Route::get('/schedules', [ScheduleController::class, 'index'])->name('schedules.index');
-    Route::get('/students', [StudentController::class, 'index'])->name('students.index');
+// Student-specific routes (View only)
+Route::middleware(['auth', 'student'])->group(function () {
+    // Students can only view their own schedule and class information
+    Route::get('/my-schedule', [ScheduleController::class, 'mySchedule'])->name('students.my-schedule');
+    Route::get('/my-class', [ClassController::class, 'myClass'])->name('students.my-class');
 });
 
 // API-only routes

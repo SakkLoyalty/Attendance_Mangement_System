@@ -10,11 +10,6 @@ use Inertia\Inertia;
 
 class IsStaff
 {
-  /**
-   * Handle an incoming request.
-   *
-   * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-   */
   public function handle(Request $request, Closure $next): Response
   {
     // Check if user is authenticated
@@ -28,17 +23,16 @@ class IsStaff
       return redirect()->route('login');
     }
 
-    // Check if user has staff role
-    if (Auth::user()->role !== 'staff') {
-      // For API requests
+    // Allow both admin and staff roles
+    $userRole = Auth::user()->role;
+    if ($userRole !== 'staff' && $userRole !== 'admin') {
       if ($request->expectsJson()) {
         return response()->json([
           'success' => false,
-          'message' => 'Unauthorized. Only staff members can perform this action.'
+          'message' => 'Unauthorized. Only staff members and administrators can perform this action.'
         ], 403);
       }
 
-      // For Inertia/Web requests - render the Error page
       return Inertia::render('Error', [
         'status' => 403
       ])->toResponse($request)->setStatusCode(403);

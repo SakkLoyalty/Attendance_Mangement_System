@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helpers\NavigationHelper;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -33,15 +34,13 @@ class HandleInertiaRequests extends Middleware
     {
         return array_merge(parent::share($request), [
             'auth' => [
-                'user' => $request->user() ? [
-                    'id' => $request->user()->id,
-                    'name' => $request->user()->name,
-                    'email' => $request->user()->email,
-                    'role' => $request->user()->role,
-                ] : null,
+                'user' => $request->user(),
+                'navigation' => $request->user()
+                    ? NavigationHelper::getNavigationForRole($request->user()->role)
+                    : [],
             ],
             'flash' => [
-                'success' => fn() => $request->session()->get('success'),
+                'message' => fn() => $request->session()->get('message'),
                 'error' => fn() => $request->session()->get('error'),
             ],
         ]);

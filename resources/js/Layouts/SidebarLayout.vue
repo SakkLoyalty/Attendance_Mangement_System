@@ -9,7 +9,6 @@ const page = usePage();
 const sidebarOpen = ref(true);
 const mobileMenuOpen = ref(false);
 
-// Get page title from props or page component
 const props = defineProps({
     title: {
         type: String,
@@ -17,72 +16,81 @@ const props = defineProps({
     }
 });
 
-// Navigation items
-const navigation = [
-    {
-        name: 'Dashboard',
-        href: 'dashboard',
-        icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
-        current: false
-    },
-    {
-        name: 'Majors',
-        href: 'majors.index',
-        icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
-        current: false
-    },
-    {
-        name: 'Programs',
-        href: 'programs.index',
-        icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
-        current: false
-    },
-    {
-        name: 'Subjects',
-        href: 'subjects.index',
-        icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
-        current: false
-    },
-    {
-        name: 'Teachers',
-        href: 'teachers.index',
-        icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
-        current: false
-    },
-    {
-        name: 'Generations',
-        href: 'generations.index',
-        icon: 'M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2',
-        current: false
-    },
-    {
-        name: 'Classes',
-        href: 'classes.index',
-        icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
-        current: false
-    },
-    {
-        name: 'Schedules',
-        href: 'schedules.index',
-        icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
-        current: false
-    },
-    {
-        name: 'Students',
-        href: 'students.index',
-        icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
-        current: false
-    },
-    // {
-    //     name: 'Attendance',
-    //     href: 'attendance.index',
-    //     icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
-    //     current: false
-    // },
-];
+// Get navigation from shared props
+const navigation = computed(() => page.props.auth.navigation || []);
+const userRole = computed(() => page.props.auth.user?.role || 'guest');
+
+// Icon paths mapping
+const iconPaths = {
+    dashboard: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
+    book: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
+    clipboard: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+    users: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+    document: 'M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2',
+    building: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+    calendar: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+};
+
+const getIconPath = (icon) => iconPaths[icon] || iconPaths.dashboard;
+
+// Helper function to safely get route
+const getRoute = (routeName) => {
+    try {
+        return route(routeName);
+    } catch (error) {
+        console.warn(`Route ${routeName} not found, returning fallback`);
+        // Return a fallback URL based on route name
+        const routeMap = {
+            'dashboard.admin': '/dashboard/admin',
+            'dashboard.staff': '/dashboard/staff',
+            'dashboard.student': '/dashboard/student',
+            'majors.index': '/majors',
+            'programs.index': '/programs',
+            'subjects.index': '/subjects',
+            'teachers.index': '/teachers',
+            'generations.index': '/generations',
+            'classes.index': '/classes',
+            'schedules.index': '/schedules',
+            'students.index': '/students',
+            'students.my-schedule': '/my-schedule',
+            'students.my-class': '/my-class',
+        };
+        return routeMap[routeName] || '/dashboard';
+    }
+};
 
 const isCurrentRoute = (routeName) => {
-    return route().current(routeName + '*');
+    try {
+        return route().current(routeName + '*');
+    } catch (error) {
+        // Fallback: check if current URL starts with the route path
+        const currentPath = window.location.pathname;
+        const routeMap = {
+            'dashboard.admin': '/dashboard/admin',
+            'dashboard.staff': '/dashboard/staff',
+            'dashboard.student': '/dashboard/student',
+            'majors.index': '/majors',
+            'programs.index': '/programs',
+            'subjects.index': '/subjects',
+            'teachers.index': '/teachers',
+            'generations.index': '/generations',
+            'classes.index': '/classes',
+            'schedules.index': '/schedules',
+            'students.index': '/students',
+            'students.my-schedule': '/my-schedule',
+            'students.my-class': '/my-class',
+        };
+        return currentPath.startsWith(routeMap[routeName] || '');
+    }
+};
+
+const getRoleBadgeColor = () => {
+    const colors = {
+        admin: 'bg-red-100 text-red-800',
+        staff: 'bg-blue-100 text-blue-800',
+        student: 'bg-green-100 text-green-800',
+    };
+    return colors[userRole.value] || 'bg-gray-100 text-gray-800';
 };
 
 const toggleSidebar = () => {
@@ -117,26 +125,35 @@ const toggleMobileMenu = () => {
         ]">
             <!-- Logo -->
             <div class="flex h-16 items-center justify-between border-b border-gray-200 px-4">
-                <Link :href="route('dashboard')" class="flex items-center">
+                <Link :href="getRoute('dashboard')" class="flex items-center">
                     <ApplicationLogo class="h-8 w-auto fill-current text-gray-800" />
                     <span v-show="sidebarOpen" class="ml-3 text-xl font-semibold text-gray-800">SMS</span>
                 </Link>
             </div>
 
+            <!-- Role Badge -->
+            <div v-show="sidebarOpen" class="px-4 py-3 border-b border-gray-200">
+                <span
+                    :class="['inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium uppercase', getRoleBadgeColor()]">
+                    {{ userRole }}
+                </span>
+            </div>
+
             <!-- Navigation -->
             <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                <Link v-for="item in navigation" :key="item.name" :href="route(item.href)" :class="[
-                    isCurrentRoute(item.href)
+                <Link v-for="item in navigation" :key="item.name" :href="getRoute(item.route)" :class="[
+                    isCurrentRoute(item.route)
                         ? 'bg-indigo-50 text-indigo-600'
                         : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900',
                     'group flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
                     !sidebarOpen && 'justify-center'
                 ]">
                     <svg :class="[
-                        isCurrentRoute(item.href) ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500',
+                        isCurrentRoute(item.route) ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500',
                         'h-6 w-6 flex-shrink-0'
                     ]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            :d="getIconPath(item.icon)" />
                     </svg>
                     <span v-show="sidebarOpen" class="ml-3">{{ item.name }}</span>
                 </Link>
@@ -180,19 +197,28 @@ const toggleMobileMenu = () => {
                     <span class="ml-3 text-xl font-semibold text-gray-800">SMS</span>
                 </div>
 
+                <!-- Role Badge -->
+                <div class="px-4 py-3 border-b border-gray-200">
+                    <span
+                        :class="['inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium uppercase', getRoleBadgeColor()]">
+                        {{ userRole }}
+                    </span>
+                </div>
+
                 <!-- Mobile Navigation -->
                 <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                    <Link v-for="item in navigation" :key="item.name" :href="route(item.href)" :class="[
-                        isCurrentRoute(item.href)
+                    <Link v-for="item in navigation" :key="item.name" :href="getRoute(item.route)" :class="[
+                        isCurrentRoute(item.route)
                             ? 'bg-indigo-50 text-indigo-600'
                             : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900',
                         'group flex items-center rounded-md px-3 py-2 text-sm font-medium'
                     ]" @click="mobileMenuOpen = false">
                         <svg :class="[
-                            isCurrentRoute(item.href) ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500',
+                            isCurrentRoute(item.route) ? 'text-indigo-600' : 'text-gray-400 group-hover:text-gray-500',
                             'mr-3 h-6 w-6 flex-shrink-0'
                         ]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                :d="getIconPath(item.icon)" />
                         </svg>
                         {{ item.name }}
                     </Link>
@@ -209,7 +235,7 @@ const toggleMobileMenu = () => {
             <!-- Top bar -->
             <header class="bg-white shadow-sm border-b border-gray-200">
                 <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
-                    <!-- Page heading - check for slot first, then use default -->
+                    <!-- Page heading -->
                     <div>
                         <slot name="header">
                             <h2 class="text-xl font-semibold text-gray-800">
@@ -241,10 +267,10 @@ const toggleMobileMenu = () => {
                             </template>
 
                             <template #content>
-                                <DropdownLink :href="route('profile.edit')">
+                                <DropdownLink :href="getRoute('profile.edit')">
                                     Profile
                                 </DropdownLink>
-                                <DropdownLink :href="route('logout')" method="post" as="button">
+                                <DropdownLink :href="getRoute('logout')" method="post" as="button">
                                     Log Out
                                 </DropdownLink>
                             </template>
