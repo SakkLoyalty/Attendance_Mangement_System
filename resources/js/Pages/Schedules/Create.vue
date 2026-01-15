@@ -5,7 +5,7 @@ import TextInput from '@/Components/TextInput.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import SidebarLayout from '@/Layouts/SidebarLayout.vue';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 
 const props = defineProps({
     classes: {
@@ -16,10 +16,15 @@ const props = defineProps({
         type: Array,
         required: true,
     },
+    subjects: {
+        type: Array,
+        required: true,
+    },
 });
 
 const form = useForm({
     class_id: '',
+    subject_id: '',
     teacher_id: '',
     day_of_week: '',
     start_time: '',
@@ -38,7 +43,7 @@ const daysOfWeek = [
     { value: 'sunday', label: 'Sunday' },
 ];
 
-// Transform classes for SearchableSelect component
+// Transform classes for SearchableSelect
 const classOptions = computed(() => {
     return props.classes.map(cls => ({
         value: cls.id,
@@ -47,13 +52,48 @@ const classOptions = computed(() => {
     }));
 });
 
-// Transform teachers for SearchableSelect component
+// Transform teachers for SearchableSelect
 const teacherOptions = computed(() => {
     return props.teachers.map(teacher => ({
         value: teacher.id,
         label: teacher.name,
         sublabel: teacher.email
     }));
+});
+
+// Get selected class's program ID
+const selectedClassProgramId = computed(() => {
+    if (!form.class_id) return null;
+    const selectedClass = props.classes.find(c => c.id === form.class_id);
+    return selectedClass?.generation?.program?.id || null;
+});
+
+// Filter subjects based on selected class's program
+const filteredSubjects = computed(() => {
+    if (!selectedClassProgramId.value) {
+        return [];
+    }
+    return props.subjects.filter(subject => subject.program_id === selectedClassProgramId.value);
+});
+
+// Transform filtered subjects for SearchableSelect
+const subjectOptions = computed(() => {
+    return filteredSubjects.value.map(subject => ({
+        value: subject.id,
+        label: `${subject.code} - ${subject.name}`,
+        sublabel: subject.description || 'No description'
+    }));
+});
+
+// Watch for class changes and reset subject if it's not in the new program
+watch(() => form.class_id, (newClassId, oldClassId) => {
+    if (newClassId !== oldClassId && form.subject_id) {
+        // Check if current subject belongs to new program
+        const isSubjectValid = filteredSubjects.value.some(s => s.id === form.subject_id);
+        if (!isSubjectValid) {
+            form.subject_id = '';
+        }
+    }
 });
 
 const submit = () => {
@@ -66,6 +106,7 @@ const submit = () => {
 </script>
 
 <template>
+
     <Head title="Create Schedule" />
 
     <SidebarLayout>
@@ -102,16 +143,53 @@ const submit = () => {
                         <label class="block text-sm font-medium text-gray-700 mb-2 required">
                             Class
                         </label>
-                        <SearchableSelect
-                            v-model="form.class_id"
-                            :options="classOptions"
-                            :error="form.errors.class_id"
-                            placeholder="Search or select a class..."
-                            :required="true"
-                        />
+                        <SearchableSelect v-model="form.class_id" :options="classOptions" :error="form.errors.class_id"
+                            placeholder="Search or select a class..." :required="true" />
                         <InputError class="mt-2" :message="form.errors.class_id" />
                         <p class="mt-2 text-sm text-gray-500">
-                            Type to search by class name, code, or program
+                            Select the class first to load available subjects
+                        </p>
+                    </div>
+
+                    <!-- Subject Selection (Searchable - Dynamic based on class) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Subject (Optional)
+                        </label>
+                        <div v-if="!form.class_id" class="rounded-md bg-yellow-50 p-4">
+                            <div class="flex">
+                                <svg class="h-5 w-5 text-yellow-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <div class="ml-3">
+                                    <p class="text-sm text-yellow-800">
+                                        Please select a class first to see available subjects
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else-if="filteredSubjects.length === 0" class="rounded-md bg-blue-50 p-4">
+                            <div class="flex">
+                                <svg class="h-5 w-5 text-blue-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <div class="ml-3">
+                                    <p class="text-sm text-blue-800">
+                                        No subjects available for this program. You can leave this field empty.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <SearchableSelect v-else v-model="form.subject_id" :options="subjectOptions"
+                            :error="form.errors.subject_id" placeholder="Search or select a subject..."
+                            :required="false" />
+                        <InputError class="mt-2" :message="form.errors.subject_id" />
+                        <p v-if="form.class_id && filteredSubjects.length > 0" class="mt-2 text-sm text-gray-500">
+                            Showing {{ filteredSubjects.length }} subject(s) for this program
                         </p>
                     </div>
 
@@ -120,13 +198,9 @@ const submit = () => {
                         <label class="block text-sm font-medium text-gray-700 mb-2 required">
                             Teacher
                         </label>
-                        <SearchableSelect
-                            v-model="form.teacher_id"
-                            :options="teacherOptions"
-                            :error="form.errors.teacher_id"
-                            placeholder="Search or select a teacher..."
-                            :required="true"
-                        />
+                        <SearchableSelect v-model="form.teacher_id" :options="teacherOptions"
+                            :error="form.errors.teacher_id" placeholder="Search or select a teacher..."
+                            :required="true" />
                         <InputError class="mt-2" :message="form.errors.teacher_id" />
                         <p class="mt-2 text-sm text-gray-500">
                             Type to search by teacher name or email
@@ -176,16 +250,8 @@ const submit = () => {
                     <!-- Late Tolerance -->
                     <div>
                         <InputLabel for="late_tolerance" value="Late Tolerance (Minutes)" class="required" />
-                        <TextInput 
-                            id="late_tolerance" 
-                            v-model="form.late_tolerance" 
-                            type="number" 
-                            class="mt-2 block w-full" 
-                            required
-                            min="0"
-                            max="60"
-                            placeholder="e.g., 15" 
-                        />
+                        <TextInput id="late_tolerance" v-model="form.late_tolerance" type="number"
+                            class="mt-2 block w-full" required min="0" max="60" placeholder="e.g., 15" />
                         <InputError class="mt-2" :message="form.errors.late_tolerance" />
                         <p class="mt-2 text-sm text-gray-500">
                             How many minutes after start time students can still check in
@@ -221,7 +287,8 @@ const submit = () => {
                                     <strong>Class Schedule:</strong> {{ form.start_time }} - {{ form.end_time }}
                                 </p>
                                 <p class="text-sm text-blue-700 mt-1">
-                                    <strong>Check-in Window:</strong> {{ form.start_time }} - {{ form.start_time }} + {{ form.late_tolerance }} min
+                                    <strong>Check-in Window:</strong> {{ form.start_time }} - {{ form.start_time }} + {{
+                                    form.late_tolerance }} min
                                 </p>
                             </div>
                         </div>

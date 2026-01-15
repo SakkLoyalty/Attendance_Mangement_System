@@ -50,7 +50,7 @@ const deleteClass = (id, name) => {
 
 // Calculate stats
 const totalClasses = props.classes.length;
-const uniquePrograms = new Set(props.classes.map(c => c.program?.id).filter(Boolean)).size;
+// const uniquePrograms = new Set(props.classes.map(c => c.program?.id).filter(Boolean)).size;
 const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).length;
 </script>
 
@@ -91,7 +91,7 @@ const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).leng
           </div>
         </div>
 
-        <div class="bg-white overflow-hidden shadow rounded-lg">
+        <!-- <div class="bg-white overflow-hidden shadow rounded-lg">
           <div class="p-5">
             <div class="flex items-center">
               <div class="flex-shrink-0">
@@ -112,7 +112,7 @@ const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).leng
               </div>
             </div>
           </div>
-        </div>
+        </div> -->
 
         <div class="bg-white overflow-hidden shadow rounded-lg">
           <div class="p-5">
@@ -200,10 +200,19 @@ const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).leng
                   Code
                 </th>
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  Generation
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   Program
                 </th>
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   Room
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  Period
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                  Status
                 </th>
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   GPS Location
@@ -228,14 +237,49 @@ const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).leng
                     {{ classItem.code }}
                   </span>
                 </td>
+                <td class="whitespace-nowrap px-6 py-4 text-sm">
+                  <span v-if="classItem.generation"
+                    class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                    Gen {{ classItem.generation.generation_number }} ({{ classItem.generation.year }})
+                  </span>
+                  <span v-else class="text-gray-400 italic">No generation</span>
+                </td>
                 <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                   <span
                     class="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800">
-                    {{ classItem.program?.name || 'N/A' }}
+                    {{ classItem.generation?.program?.name || 'N/A' }}
                   </span>
                 </td>
                 <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                   {{ classItem.room || 'N/A' }}
+                </td>
+                <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
+                  <div v-if="classItem.start_date && classItem.end_date" class="text-xs">
+                    <div class="font-medium text-gray-700">{{ classItem.start_date.split('T')[0] }}
+                    </div>
+                    <div class="text-gray-400">to</div>
+                    <div class="font-medium text-gray-700">{{ classItem.end_date.split('T')[0] }}
+                    </div>
+                  </div>
+                  <span v-else class="text-gray-400">Not set</span>
+                </td>
+                <td class="whitespace-nowrap px-6 py-4 text-sm">
+                  <span v-if="classItem.status === 'active'"
+                    class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">
+                    🟢 Active
+                  </span>
+                  <span v-else-if="classItem.status === 'upcoming'"
+                    class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
+                    🔵 Upcoming
+                  </span>
+                  <span v-else-if="classItem.status === 'completed'"
+                    class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800">
+                    ⚫ Completed
+                  </span>
+                  <span v-else-if="classItem.status === 'cancelled'"
+                    class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">
+                    🔴 Cancelled
+                  </span>
                 </td>
                 <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                   <span v-if="classItem.latitude && classItem.longitude"

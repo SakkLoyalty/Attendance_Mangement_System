@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Helpers;
+
+class NavigationHelper
+{
+    public static function getNavigationForRole($role)
+    {
+        $navigation = [
+            'admin' => [
+                ['name' => 'Dashboard', 'route' => 'dashboard.admin', 'icon' => 'dashboard'],
+                ['name' => 'Staff Management', 'route' => 'staff.index', 'icon' => 'users'],
+                ['name' => 'Majors', 'route' => 'majors.index', 'icon' => 'book'],
+                ['name' => 'Programs', 'route' => 'programs.index', 'icon' => 'clipboard'],
+                ['name' => 'Subjects', 'route' => 'subjects.index', 'icon' => 'book'],
+                ['name' => 'Teachers', 'route' => 'teachers.index', 'icon' => 'users'],
+                ['name' => 'Generations', 'route' => 'generations.index', 'icon' => 'document'],
+                ['name' => 'Classes', 'route' => 'classes.index', 'icon' => 'building'],
+                ['name' => 'Schedules', 'route' => 'schedules.index', 'icon' => 'calendar'],
+                ['name' => 'Students', 'route' => 'students.index', 'icon' => 'users'],
+            ],
+            'staff' => [
+                ['name' => 'Dashboard', 'route' => 'dashboard.staff', 'icon' => 'dashboard'],
+                ['name' => 'Majors', 'route' => 'majors.index', 'icon' => 'book'],
+                ['name' => 'Programs', 'route' => 'programs.index', 'icon' => 'clipboard'],
+                ['name' => 'Subjects', 'route' => 'subjects.index', 'icon' => 'book'],
+                ['name' => 'Teachers', 'route' => 'teachers.index', 'icon' => 'users'],
+                ['name' => 'Generations', 'route' => 'generations.index', 'icon' => 'document'],
+                ['name' => 'Classes', 'route' => 'classes.index', 'icon' => 'building'],
+                ['name' => 'Schedules', 'route' => 'schedules.index', 'icon' => 'calendar'],
+                ['name' => 'Students', 'route' => 'students.index', 'icon' => 'users'],
+            ],
+            'student' => [
+                ['name' => 'Dashboard', 'route' => 'dashboard.student', 'icon' => 'dashboard'],
+                ['name' => 'My Schedule', 'route' => 'students.my-schedule', 'icon' => 'calendar'],
+                ['name' => 'My Class', 'route' => 'students.my-class', 'icon' => 'building'],
+            ],
+        ];
+
+        return $navigation[$role] ?? [];
+    }
+}

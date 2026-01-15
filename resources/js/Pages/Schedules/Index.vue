@@ -88,6 +88,7 @@ const formatTime = (time) => {
 </script>
 
 <template>
+
     <Head title="Schedules" />
 
     <SidebarLayout>
@@ -246,6 +247,10 @@ const formatTime = (time) => {
                                 </th>
                                 <th scope="col"
                                     class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                                    Subject
+                                </th>
+                                <th scope="col"
+                                    class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                                     Teacher
                                 </th>
                                 <th scope="col"
@@ -279,6 +284,20 @@ const formatTime = (time) => {
                                     <div class="text-sm text-gray-500">
                                         {{ schedule.class?.code || '' }}
                                     </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div v-if="schedule.subject" class="text-sm">
+                                        <span
+                                            class="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800">
+                                            {{ schedule.subject.code }}
+                                        </span>
+                                        <div class="mt-1 text-gray-900">
+                                            {{ schedule.subject.name }}
+                                        </div>
+                                    </div>
+                                    <span v-else class="text-sm text-gray-400 italic">
+                                        No subject
+                                    </span>
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                                     {{ schedule.teacher?.name || 'N/A' }}

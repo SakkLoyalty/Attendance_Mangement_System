@@ -62,6 +62,9 @@ class ClassController extends Controller
                 'room' => 'nullable|string|max:255',
                 'latitude' => 'required|numeric|between:-90,90',
                 'longitude' => 'required|numeric|between:-180,180',
+                'start_date' => 'required|date|after_or_equal:today',
+                'end_date' => 'required|date|after:start_date',
+                'status' => 'required|in:upcoming,active,completed,cancelled',
             ]);
 
             $class = ClassModel::create($validated);
@@ -152,6 +155,9 @@ class ClassController extends Controller
                 'room' => 'nullable|string|max:255',
                 'latitude' => 'required|numeric|between:-90,90',
                 'longitude' => 'required|numeric|between:-180,180',
+                'start_date' => 'required|date',
+                'end_date' => 'required|date|after:start_date',
+                'status' => 'required|in:upcoming,active,completed,cancelled',
             ]);
 
             $class->update($validated);

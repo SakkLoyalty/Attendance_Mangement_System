@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\ClassModel;
 use Illuminate\Database\Seeder;
+use Carbon\Carbon;
 
 class ClassSeeder extends Seeder
 {
@@ -22,6 +23,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58800629,
                 'longitude' => 104.93023729,
                 'radius' => 50,
+                'start_date' => '2026-01-05',
+                'end_date' => '2026-05-15',
+                'status' => 'active',
             ],
             [
                 'generation_id' => 4,
@@ -31,6 +35,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58805629,
                 'longitude' => 104.93028729,
                 'radius' => 50,
+                'start_date' => '2026-01-05',
+                'end_date' => '2026-05-15',
+                'status' => 'active',
             ],
             [
                 'generation_id' => 4,
@@ -40,6 +47,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58810629,
                 'longitude' => 104.93033729,
                 'radius' => 50,
+                'start_date' => '2026-01-05',
+                'end_date' => '2026-05-15',
+                'status' => 'active',
             ],
 
             // Computer Science Bachelor - Batch 2025 (Generation ID: 3)
@@ -51,6 +61,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58815629,
                 'longitude' => 104.93038729,
                 'radius' => 50,
+                'start_date' => '2025-08-20',
+                'end_date' => '2025-12-20',
+                'status' => 'completed',
             ],
             [
                 'generation_id' => 3,
@@ -60,6 +73,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58820629,
                 'longitude' => 104.93043729,
                 'radius' => 50,
+                'start_date' => '2025-08-20',
+                'end_date' => '2025-12-20',
+                'status' => 'completed',
             ],
 
             // Software Engineering Master - Cohort 2026 (Generation ID: 7)
@@ -71,6 +87,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58810629,
                 'longitude' => 104.93033729,
                 'radius' => 75,
+                'start_date' => '2026-01-10',
+                'end_date' => '2026-05-20',
+                'status' => 'active',
             ],
             [
                 'generation_id' => 7,
@@ -80,6 +99,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58812629,
                 'longitude' => 104.93035729,
                 'radius' => 75,
+                'start_date' => '2026-01-10',
+                'end_date' => '2026-05-20',
+                'status' => 'active',
             ],
 
             // Information Technology - IT Gen 3 (Generation ID: 10)
@@ -91,6 +113,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58814629,
                 'longitude' => 104.93037729,
                 'radius' => 50,
+                'start_date' => '2026-02-01',
+                'end_date' => '2026-06-15',
+                'status' => 'upcoming',
             ],
 
             // Civil Engineering - CE 2025 (Generation ID: 13)
@@ -102,6 +127,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58795629,
                 'longitude' => 104.93018729,
                 'radius' => 50,
+                'start_date' => '2025-09-01',
+                'end_date' => '2025-12-31',
+                'status' => 'completed',
             ],
             [
                 'generation_id' => 13,
@@ -111,6 +139,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58797629,
                 'longitude' => 104.93020729,
                 'radius' => 50,
+                'start_date' => '2025-09-01',
+                'end_date' => '2025-12-31',
+                'status' => 'completed',
             ],
 
             // Mechanical Engineering - ME Batch 3 (Generation ID: 16)
@@ -122,6 +153,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58790629,
                 'longitude' => 104.93013729,
                 'radius' => 50,
+                'start_date' => '2026-01-08',
+                'end_date' => '2026-05-18',
+                'status' => 'active',
             ],
             [
                 'generation_id' => 16,
@@ -131,6 +165,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58792629,
                 'longitude' => 104.93015729,
                 'radius' => 50,
+                'start_date' => '2026-01-08',
+                'end_date' => '2026-05-18',
+                'status' => 'active',
             ],
 
             // Electrical Engineering - EE 2026 (Generation ID: 18)
@@ -142,6 +179,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58785629,
                 'longitude' => 104.93008729,
                 'radius' => 50,
+                'start_date' => '2026-01-12',
+                'end_date' => '2026-05-22',
+                'status' => 'active',
             ],
 
             // Business Administration - BBA 2026 (Generation ID: 22)
@@ -153,6 +193,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58815629,
                 'longitude' => 104.93038729,
                 'radius' => 60,
+                'start_date' => '2026-01-06',
+                'end_date' => '2026-05-16',
+                'status' => 'active',
             ],
             [
                 'generation_id' => 22,
@@ -162,6 +205,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58817629,
                 'longitude' => 104.93040729,
                 'radius' => 60,
+                'start_date' => '2026-01-06',
+                'end_date' => '2026-05-16',
+                'status' => 'active',
             ],
 
             // MBA - MBA 2025 (Generation ID: 24)
@@ -173,6 +219,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58822629,
                 'longitude' => 104.93045729,
                 'radius' => 60,
+                'start_date' => '2025-08-25',
+                'end_date' => '2025-12-25',
+                'status' => 'completed',
             ],
 
             // Accounting - Accounting 2026 (Generation ID: 27)
@@ -184,6 +233,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58820629,
                 'longitude' => 104.93043729,
                 'radius' => 60,
+                'start_date' => '2026-01-07',
+                'end_date' => '2026-05-17',
+                'status' => 'active',
             ],
             [
                 'generation_id' => 27,
@@ -193,6 +245,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58822629,
                 'longitude' => 104.93045729,
                 'radius' => 60,
+                'start_date' => '2026-01-07',
+                'end_date' => '2026-05-17',
+                'status' => 'active',
             ],
 
             // Medicine - MD Class of 2024 (Generation ID: 30)
@@ -204,6 +259,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58785629,
                 'longitude' => 104.93008729,
                 'radius' => 100,
+                'start_date' => '2024-09-01',
+                'end_date' => '2025-01-15',
+                'status' => 'completed',
             ],
             [
                 'generation_id' => 30,
@@ -213,6 +271,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58787629,
                 'longitude' => 104.93010729,
                 'radius' => 100,
+                'start_date' => '2024-09-01',
+                'end_date' => '2025-01-15',
+                'status' => 'completed',
             ],
 
             // Nursing - Nursing 2025 (Generation ID: 32)
@@ -224,6 +285,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58783629,
                 'longitude' => 104.93006729,
                 'radius' => 75,
+                'start_date' => '2025-08-15',
+                'end_date' => '2025-12-15',
+                'status' => 'completed',
             ],
 
             // English - English 2026 (Generation ID: 35)
@@ -235,6 +299,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58825629,
                 'longitude' => 104.93048729,
                 'radius' => 50,
+                'start_date' => '2026-01-09',
+                'end_date' => '2026-05-19',
+                'status' => 'active',
             ],
             [
                 'generation_id' => 35,
@@ -244,6 +311,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58827629,
                 'longitude' => 104.93050729,
                 'radius' => 50,
+                'start_date' => '2026-01-09',
+                'end_date' => '2026-05-19',
+                'status' => 'active',
             ],
 
             // Fine Arts - BFA 2026 (Generation ID: 37)
@@ -255,6 +325,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58830629,
                 'longitude' => 104.93053729,
                 'radius' => 50,
+                'start_date' => '2026-02-01',
+                'end_date' => '2026-06-10',
+                'status' => 'upcoming',
             ],
             [
                 'generation_id' => 37,
@@ -264,6 +337,9 @@ class ClassSeeder extends Seeder
                 'latitude' => 11.58832629,
                 'longitude' => 104.93055729,
                 'radius' => 50,
+                'start_date' => '2026-02-01',
+                'end_date' => '2026-06-10',
+                'status' => 'upcoming',
             ],
         ];
 
