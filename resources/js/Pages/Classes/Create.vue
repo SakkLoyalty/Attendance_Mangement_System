@@ -20,6 +20,9 @@ const form = useForm({
   name: '',
   code: '',
   room: '',
+  start_date: '',
+  end_date: '',
+  status: 'upcoming',
   latitude: '11.588006290042003',  // Default GPS - School location
   longitude: '104.93023729383336', // Default GPS - School location
 });
@@ -128,7 +131,7 @@ const submit = () => {
               :error="form.errors.generation_id" placeholder="Search or select a generation..." :required="true" />
             <InputError class="mt-2" :message="form.errors.generation_id" />
             <p class="mt-2 text-sm text-gray-500">
-              Type to search by program name, year, or generation number
+              Select the generation this class is for
             </p>
           </div>
 
@@ -160,6 +163,50 @@ const submit = () => {
             <p class="mt-2 text-sm text-gray-500">
               Specify the classroom or location
             </p>
+          </div>
+
+          <!-- Class Period Section -->
+          <div class="border-t border-gray-200 pt-6">
+            <h4 class="text-sm font-medium text-gray-900 mb-4">Class Period</h4>
+
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <!-- Start Date -->
+              <div>
+                <InputLabel for="start_date" value="Start Date" class="required" />
+                <input id="start_date" v-model="form.start_date" type="date"
+                  class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                  :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.start_date }"
+                  required />
+                <InputError class="mt-2" :message="form.errors.start_date" />
+              </div>
+
+              <!-- End Date -->
+              <div>
+                <InputLabel for="end_date" value="End Date" class="required" />
+                <input id="end_date" v-model="form.end_date" type="date"
+                  class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                  :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.end_date }"
+                  required />
+                <InputError class="mt-2" :message="form.errors.end_date" />
+              </div>
+            </div>
+
+            <!-- Status -->
+            <div class="mt-6">
+              <InputLabel for="status" value="Status" class="required" />
+              <select id="status" v-model="form.status"
+                class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                required>
+                <option value="upcoming">Upcoming</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <InputError class="mt-2" :message="form.errors.status" />
+              <p class="mt-2 text-sm text-gray-500">
+                Class will automatically update status based on dates
+              </p>
+            </div>
           </div>
 
           <!-- GPS Coordinates Section -->

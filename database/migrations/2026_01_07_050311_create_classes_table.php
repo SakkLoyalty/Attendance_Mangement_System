@@ -20,6 +20,9 @@ return new class extends Migration
             $table->decimal('latitude', 10, 8);
             $table->decimal('longitude', 11, 8);
             $table->integer('radius')->default(50);
+            $table->date('start_date')->after('radius');
+            $table->date('end_date')->after('start_date');
+            $table->enum('status', ['upcoming', 'active', 'completed', 'cancelled'])->default('upcoming')->after('end_date');
             $table->timestamps();
         });
     }

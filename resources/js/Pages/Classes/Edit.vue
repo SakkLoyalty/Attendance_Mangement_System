@@ -20,10 +20,13 @@ const props = defineProps({
 });
 
 const form = useForm({
-  generation_id: props.classData.generation_id,
+  generation_id: props.classData.generation_id || '',
   name: props.classData.name,
   code: props.classData.code,
   room: props.classData.room || '',
+  start_date: props.classData.start_date ? props.classData.start_date.substring(0, 10) : '',
+  end_date: props.classData.end_date ? props.classData.end_date.substring(0, 10) : '',
+  status: props.classData.status || 'upcoming',
   latitude: props.classData.latitude || '11.588006290042003',
   longitude: props.classData.longitude || '104.93023729383336',
 });
@@ -123,11 +126,7 @@ const submit = () => {
                 Editing: {{ classData.name }}
               </h3>
               <div class="mt-1 text-sm text-indigo-700">
-                <p>Major: {{ classData?.generation?.program?.major?.name || 'N/A' }}</p>
-                <p>Program: {{ classData?.generation?.program?.name || 'N/A' }}</p>
-                <p>Generation: {{ classData?.generation?.name || 'N/A' }}</p>
-                <p>Class: {{ classData.name }}</p>
-
+                <p>Program: {{ classData.program?.name || 'N/A' }}</p>
                 <p v-if="classData.room">Room: {{ classData.room }}</p>
               </div>
             </div>
@@ -153,7 +152,7 @@ const submit = () => {
               :error="form.errors.generation_id" placeholder="Search or select a generation..." :required="true" />
             <InputError class="mt-2" :message="form.errors.generation_id" />
             <p class="mt-2 text-sm text-gray-500">
-              Type to search by program name, year, or generation number
+              Select the generation this class is for
             </p>
           </div>
 
@@ -185,6 +184,50 @@ const submit = () => {
             <p class="mt-2 text-sm text-gray-500">
               Specify the classroom or location
             </p>
+          </div>
+
+          <!-- Class Period Section -->
+          <div class="border-t border-gray-200 pt-6">
+            <h4 class="text-sm font-medium text-gray-900 mb-4">Class Period</h4>
+
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <!-- Start Date -->
+              <div>
+                <InputLabel for="start_date" value="Start Date" class="required" />
+                <input id="start_date" v-model="form.start_date" type="date"
+                  class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                  :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.start_date }"
+                  required />
+                <InputError class="mt-2" :message="form.errors.start_date" />
+              </div>
+
+              <!-- End Date -->
+              <div>
+                <InputLabel for="end_date" value="End Date" class="required" />
+                <input id="end_date" v-model="form.end_date" type="date"
+                  class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                  :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.end_date }"
+                  required />
+                <InputError class="mt-2" :message="form.errors.end_date" />
+              </div>
+            </div>
+
+            <!-- Status -->
+            <div class="mt-6">
+              <InputLabel for="status" value="Status" class="required" />
+              <select id="status" v-model="form.status"
+                class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
+                required>
+                <option value="upcoming">Upcoming</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <InputError class="mt-2" :message="form.errors.status" />
+              <p class="mt-2 text-sm text-gray-500">
+                Update status manually or let system auto-update based on dates
+              </p>
+            </div>
           </div>
 
           <!-- GPS Coordinates Section -->
