@@ -123,13 +123,24 @@ const toggleMobileMenu = () => {
             sidebarOpen ? 'w-64' : 'w-20',
             'hidden lg:flex'
         ]">
-            <!-- Logo -->
+            <!-- Logo and Toggle Button in Same Row -->
             <div class="flex h-16 items-center justify-between border-b border-gray-200 px-4">
                 <Link :href="getRoute('dashboard')" class="flex items-center">
                     <ApplicationLogo class="h-8 w-auto fill-current text-gray-800" />
-                    <span v-show="sidebarOpen" class="ml-3 text-xl font-semibold text-gray-800">SMS</span>
+                    <span v-show="sidebarOpen" class="ml-3 font-semibold text-gray-800">Attendance System</span>
                 </Link>
+
+                <!-- Toggle Button -->
+                <button @click="toggleSidebar"
+                    class="flex items-center justify-center rounded-md px-2 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors">
+                    <svg :class="['h-4 w-4 transition-transform', !sidebarOpen && 'rotate-180']" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                    </svg>
+                </button>
             </div>
+
 
             <!-- Role Badge -->
             <div v-show="sidebarOpen" class="px-4 py-3 border-b border-gray-200">
@@ -158,19 +169,6 @@ const toggleMobileMenu = () => {
                     <span v-show="sidebarOpen" class="ml-3">{{ item.name }}</span>
                 </Link>
             </nav>
-
-            <!-- Toggle button -->
-            <div class="border-t border-gray-200 p-4">
-                <button @click="toggleSidebar"
-                    class="flex w-full items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900">
-                    <svg :class="['h-6 w-6 transition-transform', !sidebarOpen && 'rotate-180']" fill="none"
-                        stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-                    </svg>
-                    <span v-show="sidebarOpen" class="ml-3">Collapse</span>
-                </button>
-            </div>
         </aside>
 
         <!-- Mobile sidebar -->
@@ -194,7 +192,7 @@ const toggleMobileMenu = () => {
                 <!-- Logo -->
                 <div class="flex h-16 items-center border-b border-gray-200 px-4">
                     <ApplicationLogo class="h-8 w-auto fill-current text-gray-800" />
-                    <span class="ml-3 text-xl font-semibold text-gray-800">SMS</span>
+                    <span class="ml-3 text-xl font-semibold text-gray-800">Attendance System</span>
                 </div>
 
                 <!-- Role Badge -->

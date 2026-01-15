@@ -9,6 +9,7 @@ class NavigationHelper
         $navigation = [
             'admin' => [
                 ['name' => 'Dashboard', 'route' => 'dashboard.admin', 'icon' => 'dashboard'],
+                ['name' => 'Staff Management', 'route' => 'staff.index', 'icon' => 'users'],
                 ['name' => 'Majors', 'route' => 'majors.index', 'icon' => 'book'],
                 ['name' => 'Programs', 'route' => 'programs.index', 'icon' => 'clipboard'],
                 ['name' => 'Subjects', 'route' => 'subjects.index', 'icon' => 'book'],

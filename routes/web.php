@@ -63,8 +63,15 @@ Route::middleware('auth')->group(function () {
 
 // Admin-only routes (Full system control)
 Route::middleware(['auth', 'admin'])->group(function () {
-    // Add admin-specific routes here in the future
+    // Staff Management
+    Route::get('/staff', [App\Http\Controllers\Api\StaffController::class, 'index'])->name('staff.index');
+    Route::get('/staff/create', [App\Http\Controllers\Api\StaffController::class, 'create'])->name('staff.create');
+    Route::post('/staff', [App\Http\Controllers\Api\StaffController::class, 'store'])->name('staff.store');
+    Route::get('/staff/{id}/edit', [App\Http\Controllers\Api\StaffController::class, 'edit'])->name('staff.edit');
+    Route::put('/staff/{id}', [App\Http\Controllers\Api\StaffController::class, 'update'])->name('staff.update');
+    Route::delete('/staff/{id}', [App\Http\Controllers\Api\StaffController::class, 'destroy'])->name('staff.destroy');
 });
+
 
 // Staff routes (Admin and Staff can access - Create, Update, Delete academic data)
 Route::middleware(['auth', 'staff'])->group(function () {
@@ -162,6 +169,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Get students by program
     Route::get('/programs/{programId}/students', [StudentController::class, 'getByProgram']);
+
+    // Get all staff (for dropdowns, etc.)
+    Route::get('/api/staff', [App\Http\Controllers\Api\StaffController::class, 'getStaff']);
 });
 
 
