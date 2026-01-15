@@ -152,7 +152,7 @@ const uniquePrograms = new Set(props.subjects.map(s => s.program?.id).filter(Boo
               </div>
 
               <!-- Add Button -->
-              <Link v-if="$page.props.auth.user.role === 'staff'" :href="route('subjects.create')"
+              <Link :href="route('subjects.create')"
                 class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors whitespace-nowrap">
                 <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -214,7 +214,7 @@ const uniquePrograms = new Set(props.subjects.map(s => s.program?.id).filter(Boo
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   Description
                 </th>
-                <th v-if="$page.props.auth.user.role === 'staff'" scope="col"
+                <th scope="col"
                   class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                   Actions
                 </th>
@@ -246,7 +246,7 @@ const uniquePrograms = new Set(props.subjects.map(s => s.program?.id).filter(Boo
                     {{ subject.description || 'No description' }}
                   </div>
                 </td>
-                <td v-if="$page.props.auth.user.role === 'staff'"
+                <td
                   class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium space-x-3">
                   <Link :href="route('subjects.edit', subject.id)"
                     class="inline-flex items-center text-indigo-600 hover:text-indigo-900 transition-colors"

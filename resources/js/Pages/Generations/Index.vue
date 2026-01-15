@@ -186,7 +186,7 @@ const getStatusColor = (status) => {
                             <h3 class="text-lg font-medium text-gray-900">All Generations</h3>
                             <p class="mt-1 text-sm text-gray-500">Manage academic year cohorts for programs.</p>
                         </div>
-                        <Link v-if="$page.props.auth.user.role === 'staff'" :href="route('generations.create')"
+                        <Link :href="route('generations.create')"
                             class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors">
                             <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -205,7 +205,7 @@ const getStatusColor = (status) => {
                     </svg>
                     <h3 class="mt-2 text-sm font-semibold text-gray-900">No generations</h3>
                     <p class="mt-1 text-sm text-gray-500">Get started by creating a new generation.</p>
-                    <div v-if="$page.props.auth.user.role === 'staff'" class="mt-6">
+                    <div class="mt-6">
                         <Link :href="route('generations.create')"
                             class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
                             <svg class="mr-1.5 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -246,7 +246,7 @@ const getStatusColor = (status) => {
                                     class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                                     Status
                                 </th>
-                                <th v-if="$page.props.auth.user.role === 'staff'" scope="col"
+                                <th scope="col"
                                     class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                                     Actions
                                 </th>
@@ -282,7 +282,7 @@ const getStatusColor = (status) => {
                                         {{ generation.status.charAt(0).toUpperCase() + generation.status.slice(1) }}
                                     </span>
                                 </td>
-                                <td v-if="$page.props.auth.user.role === 'staff'"
+                                <td
                                     class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium space-x-3">
                                     <Link :href="route('generations.edit', generation.id)"
                                         class="inline-flex items-center text-indigo-600 hover:text-indigo-900 transition-colors"

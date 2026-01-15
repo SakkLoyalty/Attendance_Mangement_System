@@ -193,7 +193,7 @@ const formatTime = (time) => {
                             </select>
 
                             <!-- Add Button -->
-                            <Link v-if="$page.props.auth.user.role === 'staff'" :href="route('schedules.create')"
+                            <Link :href="route('schedules.create')"
                                 class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors whitespace-nowrap">
                                 <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -213,14 +213,11 @@ const formatTime = (time) => {
                     </svg>
                     <h3 class="mt-2 text-sm font-semibold text-gray-900">No schedules</h3>
                     <p class="mt-1 text-sm text-gray-500">
-                        <span v-if="$page.props.auth.user.role === 'staff'">
+                        <span>
                             Get started by creating a new schedule.
                         </span>
-                        <span v-else>
-                            No schedules available yet.
-                        </span>
                     </p>
-                    <div v-if="$page.props.auth.user.role === 'staff'" class="mt-6">
+                    <div class="mt-6">
                         <Link :href="route('schedules.create')"
                             class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
                             <svg class="mr-1.5 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -265,7 +262,7 @@ const formatTime = (time) => {
                                     class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                                     Status
                                 </th>
-                                <th v-if="$page.props.auth.user.role === 'staff'" scope="col"
+                                <th scope="col"
                                     class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                                     Actions
                                 </th>
@@ -321,8 +318,7 @@ const formatTime = (time) => {
                                         Inactive
                                     </span>
                                 </td>
-                                <td v-if="$page.props.auth.user.role === 'staff'"
-                                    class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium space-x-3">
+                                <td class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium space-x-3">
                                     <Link :href="route('schedules.edit', schedule.id)"
                                         class="inline-flex items-center text-indigo-600 hover:text-indigo-900 transition-colors"
                                         title="Edit">

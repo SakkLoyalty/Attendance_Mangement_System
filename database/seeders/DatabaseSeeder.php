@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             MajorSeeder::class,
             ProgramSeeder::class,
+            SubjectSeeder::class,
             TeacherSeeder::class,
             GenerationSeeder::class,
             ClassSeeder::class,

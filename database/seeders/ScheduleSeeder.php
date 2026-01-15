@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Schedule;
+use App\Models\Subject;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -13,10 +14,14 @@ class ScheduleSeeder extends Seeder
      */
     public function run(): void
     {
+        // Get subjects by code for reliable reference
+        $subjects = Subject::all()->keyBy('code');
+
         $schedules = [
-            // CS201 - Data Structures (Class ID: 1)
+            // CS201 - Data Structures
             [
                 'class_id' => 1,
+                'subject_id' => $subjects['CS201']->id ?? null,
                 'teacher_id' => 1,
                 'day_of_week' => 'monday',
                 'start_time' => '08:00:00',
@@ -26,6 +31,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 1,
+                'subject_id' => $subjects['CS201']->id ?? null,
                 'teacher_id' => 1,
                 'day_of_week' => 'wednesday',
                 'start_time' => '08:00:00',
@@ -34,9 +40,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // CS301 - Database Management (Class ID: 2)
+            // CS301 - Database Management
             [
                 'class_id' => 2,
+                'subject_id' => $subjects['CS301']->id ?? null,
                 'teacher_id' => 2,
                 'day_of_week' => 'tuesday',
                 'start_time' => '10:00:00',
@@ -46,6 +53,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 2,
+                'subject_id' => $subjects['CS301']->id ?? null,
                 'teacher_id' => 2,
                 'day_of_week' => 'thursday',
                 'start_time' => '10:00:00',
@@ -54,9 +62,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Web Development (Class ID: 3)
+            // IT201 - Web Development
             [
                 'class_id' => 3,
+                'subject_id' => $subjects['IT201']->id ?? null,
                 'teacher_id' => 1,
                 'day_of_week' => 'friday',
                 'start_time' => '13:00:00',
@@ -65,9 +74,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Operating Systems (Class ID: 4)
+            // IT301 - Operating Systems
             [
                 'class_id' => 4,
+                'subject_id' => $subjects['IT301']->id ?? null,
                 'teacher_id' => 2,
                 'day_of_week' => 'monday',
                 'start_time' => '13:00:00',
@@ -76,9 +86,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Computer Networks (Class ID: 5)
+            // IT401 - Computer Networks
             [
                 'class_id' => 5,
+                'subject_id' => $subjects['IT401']->id ?? null,
                 'teacher_id' => 2,
                 'day_of_week' => 'wednesday',
                 'start_time' => '13:00:00',
@@ -87,9 +98,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // SE401 - Software Engineering (Class ID: 6)
+            // SE401 - Software Engineering
             [
                 'class_id' => 6,
+                'subject_id' => $subjects['SE401']->id ?? null,
                 'teacher_id' => 2,
                 'day_of_week' => 'monday',
                 'start_time' => '10:00:00',
@@ -99,6 +111,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 6,
+                'subject_id' => $subjects['SE401']->id ?? null,
                 'teacher_id' => 2,
                 'day_of_week' => 'friday',
                 'start_time' => '10:00:00',
@@ -107,9 +120,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Advanced Software Architecture (Class ID: 7)
+            // SE501 - Advanced Software Architecture
             [
                 'class_id' => 7,
+                'subject_id' => $subjects['SE501']->id ?? null,
                 'teacher_id' => 2,
                 'day_of_week' => 'tuesday',
                 'start_time' => '14:00:00',
@@ -118,9 +132,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Network Administration (Class ID: 8)
+            // IT501 - Network Administration
             [
                 'class_id' => 8,
+                'subject_id' => $subjects['IT501']->id ?? null,
                 'teacher_id' => 2,
                 'day_of_week' => 'thursday',
                 'start_time' => '14:00:00',
@@ -129,9 +144,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // CE301 - Structural Engineering (Class ID: 9)
+            // CE301 - Structural Engineering
             [
                 'class_id' => 9,
+                'subject_id' => $subjects['CE301']->id ?? null,
                 'teacher_id' => 7,
                 'day_of_week' => 'tuesday',
                 'start_time' => '08:00:00',
@@ -141,6 +157,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 9,
+                'subject_id' => $subjects['CE301']->id ?? null,
                 'teacher_id' => 7,
                 'day_of_week' => 'thursday',
                 'start_time' => '08:00:00',
@@ -149,9 +166,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Construction Management (Class ID: 10)
+            // CE401 - Construction Management
             [
                 'class_id' => 10,
+                'subject_id' => $subjects['CE401']->id ?? null,
                 'teacher_id' => 7,
                 'day_of_week' => 'wednesday',
                 'start_time' => '10:00:00',
@@ -160,9 +178,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // ME201 - Thermodynamics (Class ID: 11)
+            // ME201 - Thermodynamics
             [
                 'class_id' => 11,
+                'subject_id' => $subjects['ME201']->id ?? null,
                 'teacher_id' => 3,
                 'day_of_week' => 'monday',
                 'start_time' => '10:00:00',
@@ -172,6 +191,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 11,
+                'subject_id' => $subjects['ME201']->id ?? null,
                 'teacher_id' => 3,
                 'day_of_week' => 'wednesday',
                 'start_time' => '10:00:00',
@@ -180,9 +200,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Fluid Mechanics (Class ID: 12)
+            // ME301 - Fluid Mechanics
             [
                 'class_id' => 12,
+                'subject_id' => $subjects['ME301']->id ?? null,
                 'teacher_id' => 3,
                 'day_of_week' => 'friday',
                 'start_time' => '08:00:00',
@@ -191,9 +212,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Circuit Analysis (Class ID: 13)
+            // EE201 - Circuit Analysis
             [
                 'class_id' => 13,
+                'subject_id' => $subjects['EE201']->id ?? null,
                 'teacher_id' => 3,
                 'day_of_week' => 'tuesday',
                 'start_time' => '13:00:00',
@@ -202,9 +224,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // BUS301 - Business Strategy (Class ID: 14)
+            // BUS301 - Business Strategy
             [
                 'class_id' => 14,
+                'subject_id' => $subjects['BUS301']->id ?? null,
                 'teacher_id' => 4,
                 'day_of_week' => 'tuesday',
                 'start_time' => '14:00:00',
@@ -214,6 +237,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 14,
+                'subject_id' => $subjects['BUS301']->id ?? null,
                 'teacher_id' => 4,
                 'day_of_week' => 'thursday',
                 'start_time' => '14:00:00',
@@ -222,9 +246,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Marketing Management (Class ID: 15)
+            // MBA501 - Marketing Management
             [
                 'class_id' => 15,
+                'subject_id' => $subjects['MBA501']->id ?? null,
                 'teacher_id' => 4,
                 'day_of_week' => 'wednesday',
                 'start_time' => '13:00:00',
@@ -233,9 +258,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Strategic Management (Class ID: 16)
+            // MBA503 - Strategic Management
             [
                 'class_id' => 16,
+                'subject_id' => $subjects['MBA503']->id ?? null,
                 'teacher_id' => 4,
                 'day_of_week' => 'monday',
                 'start_time' => '15:00:00',
@@ -244,9 +270,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // ACC201 - Financial Accounting (Class ID: 17)
+            // ACC201 - Financial Accounting
             [
                 'class_id' => 17,
+                'subject_id' => $subjects['ACC201']->id ?? null,
                 'teacher_id' => 8,
                 'day_of_week' => 'wednesday',
                 'start_time' => '13:00:00',
@@ -256,6 +283,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 17,
+                'subject_id' => $subjects['ACC201']->id ?? null,
                 'teacher_id' => 8,
                 'day_of_week' => 'friday',
                 'start_time' => '13:00:00',
@@ -264,9 +292,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Managerial Accounting (Class ID: 18)
+            // ACC301 - Managerial Accounting
             [
                 'class_id' => 18,
+                'subject_id' => $subjects['ACC301']->id ?? null,
                 'teacher_id' => 8,
                 'day_of_week' => 'tuesday',
                 'start_time' => '10:00:00',
@@ -275,9 +304,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // MED101 - Human Anatomy (Class ID: 19)
+            // MED101 - Human Anatomy
             [
                 'class_id' => 19,
+                'subject_id' => $subjects['MED101']->id ?? null,
                 'teacher_id' => 5,
                 'day_of_week' => 'monday',
                 'start_time' => '08:00:00',
@@ -287,6 +317,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 19,
+                'subject_id' => $subjects['MED101']->id ?? null,
                 'teacher_id' => 5,
                 'day_of_week' => 'wednesday',
                 'start_time' => '08:00:00',
@@ -295,9 +326,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Physiology (Class ID: 20)
+            // MED201 - Physiology
             [
                 'class_id' => 20,
+                'subject_id' => $subjects['MED201']->id ?? null,
                 'teacher_id' => 5,
                 'day_of_week' => 'friday',
                 'start_time' => '08:00:00',
@@ -306,9 +338,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Fundamentals of Nursing (Class ID: 21)
+            // NUR101 - Fundamentals of Nursing
             [
                 'class_id' => 21,
+                'subject_id' => $subjects['NUR101']->id ?? null,
                 'teacher_id' => 5,
                 'day_of_week' => 'tuesday',
                 'start_time' => '13:00:00',
@@ -317,9 +350,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // ENG301 - Modern American Literature (Class ID: 22)
+            // ENG301 - Modern American Literature
             [
                 'class_id' => 22,
+                'subject_id' => $subjects['ENG301']->id ?? null,
                 'teacher_id' => 6,
                 'day_of_week' => 'tuesday',
                 'start_time' => '13:00:00',
@@ -329,6 +363,7 @@ class ScheduleSeeder extends Seeder
             ],
             [
                 'class_id' => 22,
+                'subject_id' => $subjects['ENG301']->id ?? null,
                 'teacher_id' => 6,
                 'day_of_week' => 'thursday',
                 'start_time' => '13:00:00',
@@ -337,9 +372,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Creative Writing (Class ID: 23)
+            // ENG401 - Creative Writing
             [
                 'class_id' => 23,
+                'subject_id' => $subjects['ENG401']->id ?? null,
                 'teacher_id' => 6,
                 'day_of_week' => 'wednesday',
                 'start_time' => '15:00:00',
@@ -348,9 +384,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Drawing Fundamentals (Class ID: 24)
+            // ART101 - Drawing Fundamentals
             [
                 'class_id' => 24,
+                'subject_id' => $subjects['ART101']->id ?? null,
                 'teacher_id' => 6,
                 'day_of_week' => 'monday',
                 'start_time' => '14:00:00',
@@ -359,9 +396,10 @@ class ScheduleSeeder extends Seeder
                 'status' => 'active',
             ],
 
-            // Digital Design (Class ID: 25)
+            // ART401 - Digital Design
             [
                 'class_id' => 25,
+                'subject_id' => $subjects['ART401']->id ?? null,
                 'teacher_id' => 6,
                 'day_of_week' => 'friday',
                 'start_time' => '14:00:00',

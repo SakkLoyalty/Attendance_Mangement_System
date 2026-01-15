@@ -149,7 +149,7 @@ const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).leng
               <h3 class="text-lg font-medium text-gray-900">All Classes</h3>
               <p class="mt-1 text-sm text-gray-500">A list of all classes in the system.</p>
             </div>
-            <Link v-if="$page.props.auth.user.role === 'staff'" :href="route('classes.create')"
+            <Link :href="route('classes.create')"
               class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors">
               <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -167,14 +167,11 @@ const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).leng
           </svg>
           <h3 class="mt-2 text-sm font-semibold text-gray-900">No classes</h3>
           <p class="mt-1 text-sm text-gray-500">
-            <span v-if="$page.props.auth.user.role === 'staff'">
+            <span>
               Get started by creating a new class.
             </span>
-            <span v-else>
-              No classes available yet.
-            </span>
           </p>
-          <div v-if="$page.props.auth.user.role === 'staff'" class="mt-6">
+          <div class="mt-6">
             <Link :href="route('classes.create')"
               class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
               <svg class="mr-1.5 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -217,8 +214,7 @@ const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).leng
                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   GPS Location
                 </th>
-                <th v-if="$page.props.auth.user.role === 'staff'" scope="col"
-                  class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
+                <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                   Actions
                 </th>
               </tr>
@@ -297,8 +293,7 @@ const classesWithGPS = props.classes.filter(c => c.latitude && c.longitude).leng
                     Not Set
                   </span>
                 </td>
-                <td v-if="$page.props.auth.user.role === 'staff'"
-                  class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium space-x-3">
+                <td class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium space-x-3">
                   <Link :href="route('classes.edit', classItem.id)"
                     class="inline-flex items-center text-indigo-600 hover:text-indigo-900 transition-colors"
                     title="Edit">
