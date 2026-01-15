@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use App\Models\ClassModel;
 use App\Models\Teacher;
+use App\Models\Subject;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -18,8 +19,8 @@ class ScheduleController extends Controller
      */
     public function index()
     {
-        $schedules = Schedule::with(['class.generation.program', 'teacher'])->get();
-        
+        $schedules = Schedule::with(['class.generation.program', 'subject', 'teacher'])->get();
+
         // Check if request wants JSON (API) or HTML (Web)
         if (request()->expectsJson()) {
             return response()->json([
@@ -41,10 +42,12 @@ class ScheduleController extends Controller
     {
         $classes = ClassModel::with('generation.program')->get();
         $teachers = Teacher::all();
-        
+        $subjects = Subject::with('program')->get();
+
         return Inertia::render('Schedules/Create', [
             'classes' => $classes,
             'teachers' => $teachers,
+            'subjects' => $subjects,
         ]);
     }
 
@@ -56,15 +59,17 @@ class ScheduleController extends Controller
         try {
             $validated = $request->validate([
                 'class_id' => 'required|exists:classes,id',
+                'subject_id' => 'nullable|exists:subjects,id',
                 'teacher_id' => 'required|exists:teachers,id',
                 'day_of_week' => 'required|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
                 'start_time' => 'required|date_format:H:i',
                 'end_time' => 'required|date_format:H:i|after:start_time',
+                'late_tolerance' => 'required|integer|min:0|max:60',
                 'status' => 'required|in:active,inactive',
             ]);
 
             $schedule = Schedule::create($validated);
-            $schedule->load(['class.generation.program', 'teacher']);
+            $schedule->load(['class.generation.program', 'subject', 'teacher']);
 
             // Check if request wants JSON (API) or HTML (Web)
             if ($request->expectsJson()) {
@@ -77,7 +82,6 @@ class ScheduleController extends Controller
 
             return redirect()->route('schedules.index')
                 ->with('success', 'Schedule created successfully');
-
         } catch (ValidationException $e) {
             if ($request->expectsJson()) {
                 return response()->json([
@@ -95,7 +99,7 @@ class ScheduleController extends Controller
      */
     public function show(string $id): JsonResponse
     {
-        $schedule = Schedule::with(['class.generation.program', 'teacher', 'attendances'])->find($id);
+        $schedule = Schedule::with(['class.generation.program', 'subject', 'teacher', 'attendances'])->find($id);
 
         if (!$schedule) {
             return response()->json([
@@ -115,14 +119,16 @@ class ScheduleController extends Controller
      */
     public function edit(string $id)
     {
-        $schedule = Schedule::with(['class.generation.program', 'teacher'])->findOrFail($id);
+        $schedule = Schedule::with(['class.generation.program', 'subject', 'teacher'])->findOrFail($id);
         $classes = ClassModel::with('generation.program')->get();
         $teachers = Teacher::all();
+        $subjects = Subject::with('program')->get();
 
         return Inertia::render('Schedules/Edit', [
             'schedule' => $schedule,
             'classes' => $classes,
             'teachers' => $teachers,
+            'subjects' => $subjects,
         ]);
     }
 
@@ -146,15 +152,17 @@ class ScheduleController extends Controller
         try {
             $validated = $request->validate([
                 'class_id' => 'required|exists:classes,id',
+                'subject_id' => 'nullable|exists:subjects,id',
                 'teacher_id' => 'required|exists:teachers,id',
                 'day_of_week' => 'required|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
                 'start_time' => 'required|date_format:H:i',
                 'end_time' => 'required|date_format:H:i|after:start_time',
+                'late_tolerance' => 'required|integer|min:0|max:60',
                 'status' => 'required|in:active,inactive',
             ]);
 
             $schedule->update($validated);
-            $schedule->load(['class.generation.program', 'teacher']);
+            $schedule->load(['class.generation.program', 'subject', 'teacher']);
 
             // Check if request wants JSON (API) or HTML (Web)
             if ($request->expectsJson()) {
@@ -167,7 +175,6 @@ class ScheduleController extends Controller
 
             return redirect()->route('schedules.index')
                 ->with('success', 'Schedule updated successfully');
-
         } catch (ValidationException $e) {
             if ($request->expectsJson()) {
                 return response()->json([
@@ -226,7 +233,7 @@ class ScheduleController extends Controller
         }
 
         $schedules = Schedule::where('class_id', $classId)
-            ->with(['class.generation.program', 'teacher'])
+            ->with(['class.generation.program', 'subject', 'teacher'])
             ->where('status', 'active')
             ->get();
 
@@ -251,7 +258,7 @@ class ScheduleController extends Controller
         }
 
         $schedules = Schedule::where('teacher_id', $teacherId)
-            ->with(['class.generation.program', 'teacher'])
+            ->with(['class.generation.program', 'subject', 'teacher'])
             ->get();
 
         return response()->json([
@@ -266,7 +273,7 @@ class ScheduleController extends Controller
     public function getByDay(string $day): JsonResponse
     {
         $validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-        
+
         if (!in_array($day, $validDays)) {
             return response()->json([
                 'success' => false,
@@ -275,7 +282,7 @@ class ScheduleController extends Controller
         }
 
         $schedules = Schedule::where('day_of_week', $day)
-            ->with(['class.generation.program', 'teacher'])
+            ->with(['class.generation.program', 'subject', 'teacher'])
             ->where('status', 'active')
             ->get();
 
@@ -303,9 +310,9 @@ class ScheduleController extends Controller
         $currentTime = now()->format('H:i');
 
         $isActive = $schedule->status === 'active' &&
-                   $schedule->day_of_week === $currentDay &&
-                   $currentTime >= $schedule->start_time &&
-                   $currentTime <= $schedule->end_time;
+            $schedule->day_of_week === $currentDay &&
+            $currentTime >= $schedule->start_time &&
+            $currentTime <= $schedule->end_time;
 
         return response()->json([
             'success' => true,
