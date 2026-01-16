@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\GenerationController;
 use App\Http\Controllers\Api\SubjectController;
+use App\Http\Controllers\Api\StaffController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -64,12 +65,12 @@ Route::middleware('auth')->group(function () {
 // Admin-only routes (Full system control)
 Route::middleware(['auth', 'admin'])->group(function () {
     // Staff Management
-    Route::get('/staff', [App\Http\Controllers\Api\StaffController::class, 'index'])->name('staff.index');
-    Route::get('/staff/create', [App\Http\Controllers\Api\StaffController::class, 'create'])->name('staff.create');
-    Route::post('/staff', [App\Http\Controllers\Api\StaffController::class, 'store'])->name('staff.store');
-    Route::get('/staff/{id}/edit', [App\Http\Controllers\Api\StaffController::class, 'edit'])->name('staff.edit');
-    Route::put('/staff/{id}', [App\Http\Controllers\Api\StaffController::class, 'update'])->name('staff.update');
-    Route::delete('/staff/{id}', [App\Http\Controllers\Api\StaffController::class, 'destroy'])->name('staff.destroy');
+    Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+    Route::get('/staff/create', [StaffController::class, 'create'])->name('staff.create');
+    Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+    Route::get('/staff/{id}/edit', [StaffController::class, 'edit'])->name('staff.edit');
+    Route::put('/staff/{id}', [StaffController::class, 'update'])->name('staff.update');
+    Route::delete('/staff/{id}', [StaffController::class, 'destroy'])->name('staff.destroy');
 });
 
 
@@ -171,7 +172,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/programs/{programId}/students', [StudentController::class, 'getByProgram']);
 
     // Get all staff (for dropdowns, etc.)
-    Route::get('/api/staff', [App\Http\Controllers\Api\StaffController::class, 'getStaff']);
+    Route::get('/api/staff', [StaffController::class, 'getStaff']);
 });
 
 

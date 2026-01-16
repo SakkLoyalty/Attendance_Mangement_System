@@ -12,6 +12,12 @@ class IsStaff
 {
   public function handle(Request $request, Closure $next): Response
   {
+    // Allow profile and logout routes for all authenticated users
+    $allowedRoutes = ['profile.edit', 'profile.update', 'profile.destroy', 'logout'];
+    if (in_array($request->route()->getName(), $allowedRoutes)) {
+      return $next($request);
+    }
+
     // Check if user is authenticated
     if (!Auth::check()) {
       if ($request->expectsJson()) {

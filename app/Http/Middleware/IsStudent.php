@@ -10,13 +10,14 @@ use Inertia\Inertia;
 
 class IsStudent
 {
-  /**
-   * Handle an incoming request.
-   *
-   * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-   */
   public function handle(Request $request, Closure $next): Response
   {
+    // Allow profile and logout routes for all authenticated users
+    $allowedRoutes = ['profile.edit', 'profile.update', 'profile.destroy', 'logout'];
+    if (in_array($request->route()->getName(), $allowedRoutes)) {
+      return $next($request);
+    }
+
     // Check if user is authenticated
     if (!Auth::check()) {
       if ($request->expectsJson()) {
@@ -30,7 +31,6 @@ class IsStudent
 
     // Check if user has student role
     if (Auth::user()->role !== 'student') {
-      // For API requests
       if ($request->expectsJson()) {
         return response()->json([
           'success' => false,
@@ -38,7 +38,6 @@ class IsStudent
         ], 403);
       }
 
-      // For Inertia/Web requests - render the Error page
       return Inertia::render('Error', [
         'status' => 403
       ])->toResponse($request)->setStatusCode(403);
