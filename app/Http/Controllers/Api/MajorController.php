@@ -14,12 +14,25 @@ class MajorController extends Controller
     /**
      * Display a listing of majors.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $majors = Major::with('programs')->get();
+        $search = $request->input('search');
+        $perPage = $request->input('per_page', 10);
+
+        $query = Major::with('programs');
+
+        // Apply search filter
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ILIKE', "%{$search}%")
+                    ->orWhere('description', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        $majors = $query->orderBy('created_at', 'desc')->paginate($perPage);
 
         // Check if request wants JSON (API) or HTML (Web)
-        if (request()->expectsJson()) {
+        if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
                 'data' => $majors,
@@ -29,6 +42,10 @@ class MajorController extends Controller
         // Return Inertia response for web
         return Inertia::render('Majors/Index', [
             'majors' => $majors,
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 
@@ -63,7 +80,7 @@ class MajorController extends Controller
             }
 
             return redirect()->route('majors.index')
-                ->with('success', 'Major created successfully');
+                ->with('message', 'Major created successfully');
         } catch (ValidationException $e) {
             if ($request->expectsJson()) {
                 return response()->json([
@@ -83,7 +100,7 @@ class MajorController extends Controller
     {
         $major = Major::with('programs')->find($id);
 
-        if (! $major) {
+        if (!$major) {
             return response()->json([
                 'success' => false,
                 'message' => 'Major not found',
@@ -115,7 +132,7 @@ class MajorController extends Controller
     {
         $major = Major::find($id);
 
-        if (! $major) {
+        if (!$major) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
@@ -143,7 +160,7 @@ class MajorController extends Controller
             }
 
             return redirect()->route('majors.index')
-                ->with('success', 'Major updated successfully');
+                ->with('message', 'Major updated successfully');
         } catch (ValidationException $e) {
             if ($request->expectsJson()) {
                 return response()->json([
@@ -163,7 +180,7 @@ class MajorController extends Controller
     {
         $major = Major::find($id);
 
-        if (! $major) {
+        if (!$major) {
             if (request()->expectsJson()) {
                 return response()->json([
                     'success' => false,
@@ -184,6 +201,6 @@ class MajorController extends Controller
         }
 
         return redirect()->route('majors.index')
-            ->with('success', 'Major deleted successfully');
+            ->with('message', 'Major deleted successfully');
     }
 }

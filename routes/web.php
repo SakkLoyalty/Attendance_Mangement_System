@@ -139,6 +139,11 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/students/{id}/edit', [StudentController::class, 'edit'])->name('students.edit');
     Route::put('/students/{id}', [StudentController::class, 'update'])->name('students.update');
     Route::delete('/students/{id}', [StudentController::class, 'destroy'])->name('students.destroy');
+
+    // *** ADD THESE NEW ENROLLMENT ROUTES HERE ***
+    Route::get('/students/{id}/enrollments', [StudentController::class, 'manageEnrollments'])->name('students.enrollments');
+    Route::post('/students/{id}/enroll', [StudentController::class, 'enroll'])->name('students.enroll');
+    Route::delete('/students/{id}/unenroll', [StudentController::class, 'unenroll'])->name('students.unenroll');
 });
 
 // Student-specific routes (View only)

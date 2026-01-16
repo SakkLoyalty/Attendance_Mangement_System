@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('classes', function (Blueprint $table) {
             $table->id();
             $table->foreignId('generation_id')->constrained()->onDelete('cascade');
+            $table->integer('year_level')->comment('Academic year level: 1, 2, 3, 4');
             $table->string('name');
             $table->string('code')->unique();
             $table->string('room')->nullable();

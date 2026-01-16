@@ -16,6 +16,7 @@ class ClassSeeder extends Seeder
             // Computer Science Bachelor - Year 1 - Batch 2026 (Generation ID: 4)
             [
                 'generation_id' => 4,
+                'year_level' => 1,
                 'name' => 'Data Structures and Algorithms - Group A',
                 'code' => 'CS1-A1',
                 'room' => 'Building A, Room 301',
@@ -28,6 +29,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 4,
+                'year_level' => 1,
                 'name' => 'Data Structures and Algorithms - Group B',
                 'code' => 'CS1-A2',
                 'room' => 'Building A, Room 302',
@@ -40,6 +42,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 4,
+                'year_level' => 1,
                 'name' => 'Database Management Systems',
                 'code' => 'CS1-B1',
                 'room' => 'Building A, Room 303',
@@ -54,6 +57,7 @@ class ClassSeeder extends Seeder
             // Computer Science Bachelor - Year 2 - Batch 2025 (Generation ID: 3)
             [
                 'generation_id' => 3,
+                'year_level' => 2,
                 'name' => 'Operating Systems',
                 'code' => 'CS2-A1',
                 'room' => 'Building A, Room 304',
@@ -66,6 +70,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 3,
+                'year_level' => 2,
                 'name' => 'Computer Networks',
                 'code' => 'CS2-B1',
                 'room' => 'Building A, Room 305',
@@ -78,6 +83,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 3,
+                'year_level' => 2,
                 'name' => 'Web Development',
                 'code' => 'CS2-C1',
                 'room' => 'Building A, Room 306',
@@ -92,6 +98,7 @@ class ClassSeeder extends Seeder
             // Software Engineering Master - Year 1 - Cohort 2026 (Generation ID: 7)
             [
                 'generation_id' => 7,
+                'year_level' => 1,
                 'name' => 'Software Engineering Principles',
                 'code' => 'SE1-A1',
                 'room' => 'Building B, Room 201',
@@ -104,6 +111,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 7,
+                'year_level' => 1,
                 'name' => 'Advanced Software Architecture',
                 'code' => 'SE1-B1',
                 'room' => 'Building B, Room 202',
@@ -118,6 +126,7 @@ class ClassSeeder extends Seeder
             // Information Technology - Year 1 - IT Gen 3 (Generation ID: 10)
             [
                 'generation_id' => 10,
+                'year_level' => 1,
                 'name' => 'Network Administration - Group A',
                 'code' => 'IT1-A1',
                 'room' => 'Building B, Room 203',
@@ -130,6 +139,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 10,
+                'year_level' => 1,
                 'name' => 'Network Administration - Group B',
                 'code' => 'IT1-A2',
                 'room' => 'Building B, Room 204',
@@ -144,6 +154,7 @@ class ClassSeeder extends Seeder
             // Civil Engineering - Year 3 - CE 2025 (Generation ID: 13)
             [
                 'generation_id' => 13,
+                'year_level' => 3,
                 'name' => 'Structural Engineering',
                 'code' => 'CE3-A1',
                 'room' => 'Engineering Building, Room 101',
@@ -156,6 +167,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 13,
+                'year_level' => 3,
                 'name' => 'Construction Management',
                 'code' => 'CE3-B1',
                 'room' => 'Engineering Building, Room 102',
@@ -170,6 +182,7 @@ class ClassSeeder extends Seeder
             // Mechanical Engineering - Year 2 - ME Batch 3 (Generation ID: 16)
             [
                 'generation_id' => 16,
+                'year_level' => 2,
                 'name' => 'Thermodynamics',
                 'code' => 'ME2-A1',
                 'room' => 'Engineering Building, Room 205',
@@ -182,6 +195,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 16,
+                'year_level' => 2,
                 'name' => 'Fluid Mechanics',
                 'code' => 'ME2-B1',
                 'room' => 'Engineering Building, Room 206',
@@ -196,6 +210,7 @@ class ClassSeeder extends Seeder
             // Electrical Engineering - Year 2 - EE 2026 (Generation ID: 18)
             [
                 'generation_id' => 18,
+                'year_level' => 2,
                 'name' => 'Circuit Analysis - Group A',
                 'code' => 'EE2-A1',
                 'room' => 'Engineering Building, Room 301',
@@ -208,6 +223,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 18,
+                'year_level' => 2,
                 'name' => 'Circuit Analysis - Group B',
                 'code' => 'EE2-A2',
                 'room' => 'Engineering Building, Room 302',
@@ -222,6 +238,7 @@ class ClassSeeder extends Seeder
             // Business Administration - Year 3 - BBA 2026 (Generation ID: 22)
             [
                 'generation_id' => 22,
+                'year_level' => 3,
                 'name' => 'Business Strategy',
                 'code' => 'BBA3-A1',
                 'room' => 'Business School, Room 401',
@@ -234,6 +251,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 22,
+                'year_level' => 3,
                 'name' => 'Marketing Management',
                 'code' => 'BBA3-B1',
                 'room' => 'Business School, Room 402',
@@ -248,6 +266,7 @@ class ClassSeeder extends Seeder
             // MBA - Year 1 - MBA 2025 (Generation ID: 24)
             [
                 'generation_id' => 24,
+                'year_level' => 1,
                 'name' => 'Strategic Management',
                 'code' => 'MBA1-A1',
                 'room' => 'Business School, Room 501',
@@ -260,6 +279,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 24,
+                'year_level' => 1,
                 'name' => 'Marketing Management',
                 'code' => 'MBA1-B1',
                 'room' => 'Business School, Room 502',
@@ -274,6 +294,7 @@ class ClassSeeder extends Seeder
             // Accounting - Year 2 - Accounting 2026 (Generation ID: 27)
             [
                 'generation_id' => 27,
+                'year_level' => 2,
                 'name' => 'Financial Accounting - Group A',
                 'code' => 'ACC2-A1',
                 'room' => 'Business School, Room 301',
@@ -286,6 +307,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 27,
+                'year_level' => 2,
                 'name' => 'Financial Accounting - Group B',
                 'code' => 'ACC2-A2',
                 'room' => 'Business School, Room 302',
@@ -298,6 +320,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 27,
+                'year_level' => 2,
                 'name' => 'Managerial Accounting',
                 'code' => 'ACC2-B1',
                 'room' => 'Business School, Room 303',
@@ -312,6 +335,7 @@ class ClassSeeder extends Seeder
             // Medicine - Year 1 - MD Class of 2024 (Generation ID: 30)
             [
                 'generation_id' => 30,
+                'year_level' => 1,
                 'name' => 'Human Anatomy',
                 'code' => 'MED1-A1',
                 'room' => 'Medical Building, Lab 1',
@@ -324,6 +348,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 30,
+                'year_level' => 1,
                 'name' => 'Physiology',
                 'code' => 'MED1-B1',
                 'room' => 'Medical Building, Lab 2',
@@ -338,6 +363,7 @@ class ClassSeeder extends Seeder
             // Nursing - Year 2 - Nursing 2025 (Generation ID: 32)
             [
                 'generation_id' => 32,
+                'year_level' => 2,
                 'name' => 'Fundamentals of Nursing - Group A',
                 'code' => 'NUR2-A1',
                 'room' => 'Medical Building, Room 201',
@@ -350,6 +376,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 32,
+                'year_level' => 2,
                 'name' => 'Fundamentals of Nursing - Group B',
                 'code' => 'NUR2-A2',
                 'room' => 'Medical Building, Room 202',
@@ -364,6 +391,7 @@ class ClassSeeder extends Seeder
             // English - Year 3 - English 2026 (Generation ID: 35)
             [
                 'generation_id' => 35,
+                'year_level' => 3,
                 'name' => 'Modern American Literature',
                 'code' => 'ENG3-A1',
                 'room' => 'Humanities Building, Room 201',
@@ -376,6 +404,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 35,
+                'year_level' => 3,
                 'name' => 'Creative Writing',
                 'code' => 'ENG3-B1',
                 'room' => 'Humanities Building, Room 202',
@@ -390,6 +419,7 @@ class ClassSeeder extends Seeder
             // Fine Arts - Year 1 - BFA 2026 (Generation ID: 37)
             [
                 'generation_id' => 37,
+                'year_level' => 1,
                 'name' => 'Drawing Fundamentals',
                 'code' => 'ART1-A1',
                 'room' => 'Arts Building, Studio 1',
@@ -402,6 +432,7 @@ class ClassSeeder extends Seeder
             ],
             [
                 'generation_id' => 37,
+                'year_level' => 1,
                 'name' => 'Digital Design',
                 'code' => 'ART1-B1',
                 'room' => 'Arts Building, Studio 2',

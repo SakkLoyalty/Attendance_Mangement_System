@@ -14,12 +14,26 @@ class TeacherController extends Controller
     /**
      * Display a listing of teachers.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $teachers = Teacher::all();
+        $search = $request->input('search');
+        $perPage = $request->input('per_page', 10);
+
+        $query = Teacher::query();
+
+        // Apply search filter
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ILIKE', "%{$search}%")
+                    ->orWhere('email', 'ILIKE', "%{$search}%")
+                    ->orWhere('phone', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        $teachers = $query->orderBy('name', 'asc')->paginate($perPage);
 
         // Check if request wants JSON (API) or HTML (Web)
-        if (request()->expectsJson()) {
+        if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
                 'data' => $teachers
@@ -29,6 +43,10 @@ class TeacherController extends Controller
         // Return Inertia response for web
         return Inertia::render('Teachers/Index', [
             'teachers' => $teachers,
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 

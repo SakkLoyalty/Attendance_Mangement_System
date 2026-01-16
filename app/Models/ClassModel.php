@@ -14,6 +14,7 @@ class ClassModel extends Model
 
     protected $fillable = [
         'generation_id',
+        'year_level',
         'name',
         'code',
         'room',
@@ -26,6 +27,7 @@ class ClassModel extends Model
     ];
 
     protected $casts = [
+        'year_level' => 'integer',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
         'radius' => 'integer',

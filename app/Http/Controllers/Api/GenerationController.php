@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Generation;
 use App\Models\Program;
+use App\Models\Major;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -15,23 +16,75 @@ class GenerationController extends Controller
   /**
    * Display a listing of generations.
    */
-  public function index()
-  {
-    $generations = Generation::with('program.major')->orderBy('year', 'desc')->get();
+    public function index(Request $request)
+    {
+        $search = $request->input('search');
+        $programId = $request->input('program_id');
+        $majorId = $request->input('major_id');
+        $status = $request->input('status');
+        $perPage = $request->input('per_page', 10);
 
-    // Check if request wants JSON (API) or HTML (Web)
-    if (request()->expectsJson()) {
-      return response()->json([
-        'success' => true,
-        'data' => $generations
-      ], 200);
+        $query = Generation::with('program.major');
+
+        // Apply search filter
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('year', 'ILIKE', "%{$search}%")
+                    ->orWhere('name', 'ILIKE', "%{$search}%")
+                    ->orWhere('generation_number', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        // Apply program filter
+        if ($programId) {
+            $query->where('program_id', $programId);
+        }
+
+        // Apply major filter (through program relationship)
+        if ($majorId) {
+            $query->whereHas('program', function ($q) use ($majorId) {
+                $q->where('major_id', $majorId);
+            });
+        }
+
+        // Apply status filter
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        $generations = $query->orderBy('year', 'desc')
+            ->orderBy('generation_number', 'desc')
+            ->paginate($perPage);
+
+        // Get all programs and majors for filter dropdowns
+        $programs = Program::with('major')->orderBy('name', 'asc')->get(['id', 'name', 'major_id']);
+        $majors = Major::orderBy('name', 'asc')->get(['id', 'name']);
+
+        // Check if request wants JSON (API) or HTML (Web)
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $generations,
+                'programs' => $programs,
+                'majors' => $majors,
+            ], 200);
+        }
+
+        // Return Inertia response for web
+        return Inertia::render('Generations/Index', [
+            'generations' => $generations,
+            'programs' => $programs,
+            'majors' => $majors,
+            'filters' => [
+                'search' => $search,
+                'program_id' => $programId,
+                'major_id' => $majorId,
+                'status' => $status,
+                'per_page' => $perPage,
+            ],
+        ]);
     }
 
-    // Return Inertia response for web
-    return Inertia::render('Generations/Index', [
-      'generations' => $generations,
-    ]);
-  }
 
   /**
    * Show the form for creating a new generation.

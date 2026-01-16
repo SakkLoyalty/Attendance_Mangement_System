@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\Program;
 use App\Models\Generation;
+use App\Models\Major;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -16,21 +17,110 @@ class ClassController extends Controller
     /**
      * Display a listing of classes.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $classes = ClassModel::with('generation.program.major')->get();
+        $search = $request->input('search');
+        $majorId = $request->input('major_id');
+        $programId = $request->input('program_id');
+        $generationId = $request->input('generation_id');
+        $yearLevel = $request->input('year_level');
+        $status = $request->input('status');
+        $perPage = $request->input('per_page', 10);
+
+        $query = ClassModel::with('generation.program.major');
+
+        // Apply search filter
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ILIKE', "%{$search}%")
+                    ->orWhere('code', 'ILIKE', "%{$search}%")
+                    ->orWhere('room', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        // Filter by major (through generation and program)
+        if ($majorId) {
+            $query->whereHas('generation.program', function ($q) use ($majorId) {
+                $q->where('major_id', $majorId);
+            });
+        }
+
+        // Filter by program (through generation)
+        if ($programId) {
+            $query->whereHas('generation', function ($q) use ($programId) {
+                $q->where('program_id', $programId);
+            });
+        }
+
+        // Filter by generation
+        if ($generationId) {
+            $query->where('generation_id', $generationId);
+        }
+
+        // Filter by year level
+        if ($yearLevel !== null && $yearLevel !== '') {
+            $query->where('year_level', (int)$yearLevel);
+        }
+
+        // Filter by status
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        $classes = $query->orderBy('start_date', 'desc')->paginate($perPage);
+
+        // Get filter options
+        $majors = Major::orderBy('name', 'asc')->get(['id', 'name']);
+
+        // Programs filtered by major if selected
+        $programs = Program::query()
+            ->when($majorId, function ($q) use ($majorId) {
+                $q->where('major_id', $majorId);
+            })
+            ->with('major:id,name')
+            ->orderBy('name', 'asc')
+            ->get(['id', 'name', 'major_id']);
+
+        // Generations filtered by program if selected
+        $generations = Generation::query()
+            ->when($programId, function ($q) use ($programId) {
+                $q->where('program_id', $programId);
+            })
+            ->when($majorId && !$programId, function ($q) use ($majorId) {
+                $q->whereHas('program', function ($q) use ($majorId) {
+                    $q->where('major_id', $majorId);
+                });
+            })
+            ->with('program:id,name,major_id')
+            ->orderBy('year', 'desc')
+            ->get(['id', 'year', 'generation_number', 'name', 'program_id']);
 
         // Check if request wants JSON (API) or HTML (Web)
-        if (request()->expectsJson()) {
+        if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'data' => $classes
+                'data' => $classes,
+                'majors' => $majors,
+                'programs' => $programs,
+                'generations' => $generations,
             ], 200);
         }
 
         // Return Inertia response for web
         return Inertia::render('Classes/Index', [
             'classes' => $classes,
+            'majors' => $majors,
+            'programs' => $programs,
+            'generations' => $generations,
+            'filters' => [
+                'search' => $search,
+                'major_id' => $majorId ? (int)$majorId : null,
+                'program_id' => $programId ? (int)$programId : null,
+                'generation_id' => $generationId ? (int)$generationId : null,
+                'year_level' => $yearLevel !== null && $yearLevel !== '' ? (int)$yearLevel : null,
+                'status' => $status,
+                'per_page' => (int)$perPage,
+            ],
         ]);
     }
 
@@ -57,15 +147,22 @@ class ClassController extends Controller
         try {
             $validated = $request->validate([
                 'generation_id' => 'required|exists:generations,id',
+                'year_level' => 'required|integer|min:1|max:10',
                 'name' => 'required|string|max:255',
                 'code' => 'required|string|max:255|unique:classes,code',
                 'room' => 'nullable|string|max:255',
                 'latitude' => 'required|numeric|between:-90,90',
                 'longitude' => 'required|numeric|between:-180,180',
-                'start_date' => 'required|date|after_or_equal:today',
+                'radius' => 'nullable|integer|min:10|max:500',
+                'start_date' => 'required|date',
                 'end_date' => 'required|date|after:start_date',
                 'status' => 'required|in:upcoming,active,completed,cancelled',
             ]);
+
+            // Set default radius if not provided
+            if (!isset($validated['radius'])) {
+                $validated['radius'] = 50;
+            }
 
             $class = ClassModel::create($validated);
             $class->load('generation.program.major');
@@ -98,7 +195,7 @@ class ClassController extends Controller
      */
     public function show(string $id): JsonResponse
     {
-        $class = ClassModel::with(['program.major', 'schedules', 'enrollments.student'])->find($id);
+        $class = ClassModel::with(['generation.program.major', 'schedules', 'enrollments.student'])->find($id);
 
         if (!$class) {
             return response()->json([
@@ -150,11 +247,13 @@ class ClassController extends Controller
         try {
             $validated = $request->validate([
                 'generation_id' => 'required|exists:generations,id',
+                'year_level' => 'required|integer|min:1|max:10',
                 'name' => 'required|string|max:255',
                 'code' => 'required|string|max:255|unique:classes,code,' . $id,
                 'room' => 'nullable|string|max:255',
                 'latitude' => 'required|numeric|between:-90,90',
                 'longitude' => 'required|numeric|between:-180,180',
+                'radius' => 'nullable|integer|min:10|max:500',
                 'start_date' => 'required|date',
                 'end_date' => 'required|date|after:start_date',
                 'status' => 'required|in:upcoming,active,completed,cancelled',
@@ -203,6 +302,21 @@ class ClassController extends Controller
             abort(404);
         }
 
+        // Check if class has enrollments
+        $enrollmentsCount = $class->enrollments()->count();
+
+        if ($enrollmentsCount > 0) {
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Cannot delete class. It has {$enrollmentsCount} student enrollment(s)."
+                ], 400);
+            }
+
+            return redirect()->route('classes.index')
+                ->with('error', "Cannot delete class. It has {$enrollmentsCount} student enrollment(s).");
+        }
+
         $class->delete();
 
         // Check if request wants JSON (API) or HTML (Web)
@@ -218,21 +332,22 @@ class ClassController extends Controller
     }
 
     /**
-     * Get classes by program (API only).
+     * Get classes by generation (API only).
      */
-    public function getByProgram(string $programId): JsonResponse
+    public function getByGeneration(string $generationId): JsonResponse
     {
-        $program = Program::find($programId);
+        $generation = Generation::find($generationId);
 
-        if (!$program) {
+        if (!$generation) {
             return response()->json([
                 'success' => false,
-                'message' => 'Program not found'
+                'message' => 'Generation not found'
             ], 404);
         }
 
-        $classes = ClassModel::where('program_id', $programId)
-            ->with('program.major')
+        $classes = ClassModel::where('generation_id', $generationId)
+            ->with('generation.program.major')
+            ->orderBy('year_level', 'asc')
             ->get();
 
         return response()->json([

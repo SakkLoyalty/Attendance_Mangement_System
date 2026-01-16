@@ -14,7 +14,6 @@ class Student extends Model
         'name',
         'email',
         'student_id',
-        'generation_id',
         'phone',
         'address',
         'status',
@@ -34,29 +33,53 @@ class Student extends Model
     }
 
     /**
-     * Get the generation that the student belongs to.
+     * Get all generation-class enrollments for this student.
+     * Returns pivot records with generation_id, class_id, student_id
      */
-    public function generation()
+    public function enrollments()
     {
-        return $this->belongsTo(Generation::class);
+        return $this->hasMany(GenerationClassStudent::class);
     }
 
     /**
-     * Get the program through generation.
-     * Helper accessor for easier access.
+     * Get the generations that the student belongs to (through enrollments).
      */
-    public function getProgramAttribute()
+    public function generations()
     {
-        return $this->generation?->program;
+        return $this->belongsToMany(Generation::class, 'generation_class_student')
+            ->withPivot('class_id')
+            ->withTimestamps();
     }
 
     /**
-     * Get the classes that the student is enrolled in.
+     * Get the classes that the student is enrolled in (through enrollments).
      */
     public function classes()
     {
-        return $this->belongsToMany(ClassModel::class, 'class_student', 'student_id', 'class_id')
+        return $this->belongsToMany(ClassModel::class, 'generation_class_student')
+            ->withPivot('generation_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Get classes for a specific generation.
+     */
+    public function classesInGeneration($generationId)
+    {
+        return $this->belongsToMany(ClassModel::class, 'generation_class_student')
+            ->wherePivot('generation_id', $generationId)
+            ->withTimestamps();
+    }
+
+    /**
+     * Get the primary/current generation (most recent enrollment).
+     * Helper for displaying main generation info.
+     */
+    public function getCurrentGenerationAttribute()
+    {
+        return $this->generations()
+            ->orderBy('generation_class_student.created_at', 'desc')
+            ->first();
     }
 
     /**
@@ -65,5 +88,52 @@ class Student extends Model
     public function attendances()
     {
         return $this->hasMany(Attendance::class);
+    }
+
+    /**
+     * Check if student is enrolled in a specific class.
+     */
+    public function isEnrolledIn($classId, $generationId = null)
+    {
+        $query = $this->enrollments()->where('class_id', $classId);
+
+        if ($generationId) {
+            $query->where('generation_id', $generationId);
+        }
+
+        return $query->exists();
+    }
+
+    /**
+     * Enroll student in a class for a generation.
+     */
+    public function enrollIn($generationId, $classId)
+    {
+        // Check if already enrolled
+        if ($this->isEnrolledIn($classId, $generationId)) {
+            return false;
+        }
+
+        GenerationClassStudent::create([
+            'generation_id' => $generationId,
+            'class_id' => $classId,
+            'student_id' => $this->id,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Unenroll student from a class.
+     */
+    public function unenrollFrom($classId, $generationId = null)
+    {
+        $query = $this->enrollments()->where('class_id', $classId);
+
+        if ($generationId) {
+            $query->where('generation_id', $generationId);
+        }
+
+        return $query->delete();
     }
 }

@@ -12,31 +12,17 @@ const props = defineProps({
         type: Object,
         required: true,
     },
-    generations: {
-        type: Array,
-        required: true,
-    },
 });
 
 const form = useForm({
     name: props.student.name,
     email: props.student.email,
     student_id: props.student.student_id,
-    generation_id: props.student.generation_id || '',
     phone: props.student.phone || '',
     address: props.student.address || '',
     status: props.student.status,
     password: '',
     password_confirmation: '',
-});
-
-// Transform generations for SearchableSelect component
-const generationOptions = computed(() => {
-    return props.generations.map(gen => ({
-        value: gen.id,
-        label: `${gen.program?.name || 'Unknown Program'} - Gen ${gen.generation_number}`,
-        sublabel: `Year ${gen.year} • ${gen.name || 'No name'} • ${gen.status}`
-    }));
 });
 
 const submit = () => {
@@ -45,6 +31,7 @@ const submit = () => {
 </script>
 
 <template>
+
     <Head title="Edit Student" />
 
     <SidebarLayout>
@@ -83,7 +70,6 @@ const submit = () => {
                             <div class="mt-1 text-sm text-indigo-700">
                                 <p>Student ID: {{ student.student_id }}</p>
                                 <p>Email: {{ student.email }}</p>
-                                <p v-if="student.generation">Generation: Gen {{ student.generation.generation_number }} ({{ student.generation.year }})</p>
                             </div>
                         </div>
                         <span v-if="student.status === 'active'"
@@ -180,24 +166,6 @@ const submit = () => {
                             <InputError class="mt-2" :message="form.errors.student_id" />
                             <p class="mt-2 text-sm text-gray-500">
                                 Unique identifier for the student
-                            </p>
-                        </div>
-
-                        <!-- Generation Selection (Searchable) -->
-                        <div class="mb-6">
-                            <label class="block text-sm font-medium text-gray-700 mb-2 required">
-                                Generation
-                            </label>
-                            <SearchableSelect
-                                v-model="form.generation_id"
-                                :options="generationOptions"
-                                :error="form.errors.generation_id"
-                                placeholder="Search or select a generation..."
-                                :required="true"
-                            />
-                            <InputError class="mt-2" :message="form.errors.generation_id" />
-                            <p class="mt-2 text-sm text-gray-500">
-                                Type to search by program name, year, or generation number
                             </p>
                         </div>
                     </div>

@@ -11,13 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('class_student', function (Blueprint $table) {
+        Schema::create('generation_class_student', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('generation_id')->constrained()->onDelete('cascade');
             $table->foreignId('class_id')->constrained()->onDelete('cascade');
             $table->foreignId('student_id')->constrained()->onDelete('cascade');
             $table->timestamps();
 
-            $table->unique(['class_id', 'student_id']);
+            $table->unique(['generation_id', 'class_id', 'student_id'], 'gen_class_student_unique');
         });
     }
 
@@ -26,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('class_student');
+        Schema::dropIfExists('generation_class_student');
     }
 };

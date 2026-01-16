@@ -17,6 +17,7 @@ class Schedule extends Model
         'start_time',
         'end_time',
         'late_tolerance',
+        'status',
     ];
 
     protected $casts = [

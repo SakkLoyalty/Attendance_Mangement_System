@@ -5,6 +5,7 @@ import TextInput from '@/Components/TextInput.vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import SidebarLayout from '@/Layouts/SidebarLayout.vue';
+import TimeSelect from '@/Components/TimeSelect.vue';
 import { computed, watch } from 'vue';
 
 const props = defineProps({
@@ -188,8 +189,8 @@ const submit = () => {
 
                     <!-- Subject Selection (Searchable - Dynamic based on class) -->
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Subject (Optional)
+                        <label class="block text-sm font-medium text-gray-700 mb-2 required">
+                            Subject
                         </label>
                         <div v-if="!form.class_id" class="rounded-md bg-yellow-50 p-4">
                             <div class="flex">
@@ -259,25 +260,21 @@ const submit = () => {
                         <InputError class="mt-2" :message="form.errors.day_of_week" />
                     </div>
 
-                    <!-- Time Range -->
+                    <!-- Time Range with TimeSelect -->
                     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                         <!-- Start Time -->
                         <div>
                             <InputLabel for="start_time" value="Start Time" class="required" />
-                            <input id="start_time" v-model="form.start_time" type="time"
-                                class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
-                                :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.start_time }"
-                                required />
+                            <TimeSelect v-model="form.start_time" :error="!!form.errors.start_time" :required="true"
+                                placeholder="Select start time" />
                             <InputError class="mt-2" :message="form.errors.start_time" />
                         </div>
 
                         <!-- End Time -->
                         <div>
                             <InputLabel for="end_time" value="End Time" class="required" />
-                            <input id="end_time" v-model="form.end_time" type="time"
-                                class="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 transition-colors"
-                                :class="{ 'border-red-300 focus:border-red-500 focus:ring-red-500': form.errors.end_time }"
-                                required />
+                            <TimeSelect v-model="form.end_time" :error="!!form.errors.end_time" :required="true"
+                                placeholder="Select end time" />
                             <InputError class="mt-2" :message="form.errors.end_time" />
                         </div>
                     </div>
@@ -323,7 +320,7 @@ const submit = () => {
                                 </p>
                                 <p class="text-sm text-blue-700 mt-1">
                                     <strong>Check-in Window:</strong> {{ form.start_time }} - {{ form.start_time }} + {{
-                                    form.late_tolerance }} min
+                                        form.late_tolerance }} min
                                 </p>
                             </div>
                         </div>

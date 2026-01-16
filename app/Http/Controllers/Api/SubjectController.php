@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Subject;
 use App\Models\Program;
+use App\Models\Major;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -15,23 +16,66 @@ class SubjectController extends Controller
     /**
      * Display a listing of subjects.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $subjects = Subject::with('program.major')->get();
+        $search = $request->input('search');
+        $programId = $request->input('program_id');
+        $majorId = $request->input('major_id');
+        $perPage = $request->input('per_page', 10);
+
+        $query = Subject::with('program.major');
+
+        // Apply search filter
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ILIKE', "%{$search}%")
+                    ->orWhere('code', 'ILIKE', "%{$search}%")
+                    ->orWhere('description', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        // Apply program filter
+        if ($programId) {
+            $query->where('program_id', $programId);
+        }
+
+        // Apply major filter (through program relationship)
+        if ($majorId) {
+            $query->whereHas('program', function ($q) use ($majorId) {
+                $q->where('major_id', $majorId);
+            });
+        }
+
+        $subjects = $query->orderBy('code', 'asc')->paginate($perPage);
+
+        // Get all programs and majors for filter dropdowns
+        $programs = Program::with('major')->orderBy('name', 'asc')->get(['id', 'name', 'major_id']);
+        $majors = Major::orderBy('name', 'asc')->get(['id', 'name']);
 
         // Check if request wants JSON (API) or HTML (Web)
-        if (request()->expectsJson()) {
+        if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'data' => $subjects
+                'data' => $subjects,
+                'programs' => $programs,
+                'majors' => $majors,
             ], 200);
         }
 
         // Return Inertia response for web
         return Inertia::render('Subjects/Index', [
             'subjects' => $subjects,
+            'programs' => $programs,
+            'majors' => $majors,
+            'filters' => [
+                'search' => $search,
+                'program_id' => $programId,
+                'major_id' => $majorId,
+                'per_page' => $perPage,
+            ],
         ]);
     }
+
 
     /**
      * Show the form for creating a new subject.

@@ -2,17 +2,8 @@
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
-import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import SidebarLayout from '@/Layouts/SidebarLayout.vue';
-import { computed } from 'vue';
-
-const props = defineProps({
-    generations: {
-        type: Array,
-        required: true,
-    },
-});
 
 const form = useForm({
     name: '',
@@ -20,19 +11,9 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     student_id: '',
-    generation_id: '',
     phone: '',
     address: '',
     status: 'active',
-});
-
-// Transform generations for SearchableSelect component
-const generationOptions = computed(() => {
-    return props.generations.map(gen => ({
-        value: gen.id,
-        label: `${gen.program?.name || 'Unknown Program'} - Gen ${gen.generation_number}`,
-        sublabel: `Year ${gen.year} • ${gen.name || 'No name'} • ${gen.status}`
-    }));
 });
 
 const submit = () => {
@@ -70,7 +51,7 @@ const submit = () => {
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h3 class="text-lg font-medium text-gray-900">Student Information</h3>
                     <p class="mt-1 text-sm text-gray-500">
-                        Fill in the details below to create a new student account
+                        Create a student account. You can enroll them in classes later.
                     </p>
                 </div>
 
@@ -125,31 +106,13 @@ const submit = () => {
                         <h4 class="text-base font-medium text-gray-900 mb-4">Student Details</h4>
 
                         <!-- Student ID -->
-                        <div class="mb-6">
+                        <div>
                             <InputLabel for="student_id" value="Student ID" class="required" />
                             <TextInput id="student_id" v-model="form.student_id" type="text" class="mt-2 block w-full"
                                 required placeholder="e.g., STU2024001" />
                             <InputError class="mt-2" :message="form.errors.student_id" />
                             <p class="mt-2 text-sm text-gray-500">
                                 Unique identifier for the student
-                            </p>
-                        </div>
-
-                        <!-- Generation Selection (Searchable) -->
-                        <div class="mb-6">
-                            <label class="block text-sm font-medium text-gray-700 mb-2 required">
-                                Generation
-                            </label>
-                            <SearchableSelect
-                                v-model="form.generation_id"
-                                :options="generationOptions"
-                                :error="form.errors.generation_id"
-                                placeholder="Search or select a generation..."
-                                :required="true"
-                            />
-                            <InputError class="mt-2" :message="form.errors.generation_id" />
-                            <p class="mt-2 text-sm text-gray-500">
-                                Type to search by program name, year, or generation number
                             </p>
                         </div>
                     </div>
@@ -188,6 +151,23 @@ const submit = () => {
                         <p class="mt-2 text-sm text-gray-500">
                             Only active students can log in and mark attendance
                         </p>
+                    </div>
+
+                    <!-- Info Banner -->
+                    <div class="rounded-md bg-blue-50 p-4">
+                        <div class="flex">
+                            <svg class="h-5 w-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div class="ml-3">
+                                <p class="text-sm text-blue-800">
+                                    <strong>Note:</strong> After creating the student, you can enroll them in classes
+                                    from the
+                                    student list.
+                                </p>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Form Actions -->

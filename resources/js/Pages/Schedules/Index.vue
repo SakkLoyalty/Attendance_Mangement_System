@@ -1,17 +1,122 @@
 <script setup>
 import SidebarLayout from '@/Layouts/SidebarLayout.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, watch } from 'vue';
 import Swal from 'sweetalert2';
+import Pagination from '@/Components/Pagination.vue';
 
 const props = defineProps({
     schedules: {
-        type: Array,
+        type: Object,
         required: true,
+    },
+    majors: {
+        type: Array,
+        default: () => [],
+    },
+    programs: {
+        type: Array,
+        default: () => [],
+    },
+    generations: {
+        type: Array,
+        default: () => [],
+    },
+    classes: {
+        type: Array,
+        default: () => [],
+    },
+    filters: {
+        type: Object,
+        default: () => ({}),
     },
 });
 
-const selectedDay = ref('all');
+// Filter form
+const filterForm = useForm({
+    search: props.filters.search || '',
+    major_id: props.filters.major_id || '',
+    program_id: props.filters.program_id || '',
+    generation_id: props.filters.generation_id || '',
+    class_id: props.filters.class_id || '',
+    year_level: props.filters.year_level || '',
+    day_of_week: props.filters.day_of_week || '',
+    status: props.filters.status || '',
+    per_page: props.filters.per_page || 10,
+});
+
+// Apply filters
+const applyFilters = () => {
+    filterForm.get(route('schedules.index'), {
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
+
+// Reset filters
+const resetFilters = () => {
+    filterForm.search = '';
+    filterForm.major_id = '';
+    filterForm.program_id = '';
+    filterForm.generation_id = '';
+    filterForm.class_id = '';
+    filterForm.year_level = '';
+    filterForm.day_of_week = '';
+    filterForm.status = '';
+    filterForm.per_page = 10;
+
+    filterForm.get(route('schedules.index'), {
+        preserveState: true,
+        preserveScroll: true,
+    });
+};
+
+// Watch for search input changes (debounced)
+let searchTimeout;
+watch(() => filterForm.search, (value) => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        applyFilters();
+    }, 500);
+});
+
+// Watch for major change - reset dependent filters
+watch(() => filterForm.major_id, (newVal, oldVal) => {
+    if (newVal !== oldVal) {
+        filterForm.program_id = '';
+        filterForm.generation_id = '';
+        filterForm.class_id = '';
+        applyFilters();
+    }
+});
+
+// Watch for program change - reset dependent filters
+watch(() => filterForm.program_id, (newVal, oldVal) => {
+    if (newVal !== oldVal) {
+        filterForm.generation_id = '';
+        filterForm.class_id = '';
+        applyFilters();
+    }
+});
+
+// Watch for generation change - reset dependent filters
+watch(() => filterForm.generation_id, (newVal, oldVal) => {
+    if (newVal !== oldVal) {
+        filterForm.class_id = '';
+        applyFilters();
+    }
+});
+
+// Watch for other filter changes
+watch([
+    () => filterForm.class_id,
+    () => filterForm.year_level,
+    () => filterForm.day_of_week,
+    () => filterForm.status,
+    () => filterForm.per_page,
+], () => {
+    applyFilters();
+});
 
 const deleteSchedule = (id, className) => {
     Swal.fire({
@@ -51,22 +156,13 @@ const deleteSchedule = (id, className) => {
     });
 };
 
-// Filter schedules by day
-const filteredSchedules = computed(() => {
-    if (selectedDay.value === 'all') {
-        return props.schedules;
-    }
-    return props.schedules.filter(s => s.day_of_week === selectedDay.value);
-});
-
 // Calculate stats
-const totalSchedules = props.schedules.length;
-const activeSchedules = props.schedules.filter(s => s.status === 'active').length;
-const uniqueClasses = new Set(props.schedules.map(s => s.class?.id).filter(Boolean)).size;
+const totalSchedules = props.schedules.total || 0;
+const activeSchedules = props.schedules.data?.filter(s => s.status === 'active').length || 0;
+const uniqueClasses = new Set(props.schedules.data?.map(s => s.class?.id).filter(Boolean)).size;
 
 // Days of week
 const daysOfWeek = [
-    { value: 'all', label: 'All Days' },
     { value: 'monday', label: 'Monday' },
     { value: 'tuesday', label: 'Tuesday' },
     { value: 'wednesday', label: 'Wednesday' },
@@ -85,6 +181,46 @@ const formatTime = (time) => {
     const hour12 = hour % 12 || 12;
     return `${hour12}:${minutes} ${ampm}`;
 };
+
+// Check if any filters are active
+const hasActiveFilters = () => {
+    return filterForm.search || filterForm.major_id || filterForm.program_id ||
+        filterForm.generation_id || filterForm.class_id || filterForm.year_level ||
+        filterForm.day_of_week || filterForm.status;
+};
+
+// Filtered programs based on selected major
+const filteredPrograms = computed(() => {
+    if (!filterForm.major_id) {
+        return props.programs;
+    }
+    return props.programs.filter(p => p.major_id == filterForm.major_id);
+});
+
+// Filtered generations based on selected program or major
+const filteredGenerations = computed(() => {
+    if (filterForm.program_id) {
+        return props.generations.filter(g => g.program_id == filterForm.program_id);
+    }
+    if (filterForm.major_id) {
+        return props.generations.filter(g => g.program?.major_id == filterForm.major_id);
+    }
+    return props.generations;
+});
+
+// Filtered classes based on selected generation/program/major
+const filteredClasses = computed(() => {
+    if (filterForm.generation_id) {
+        return props.classes.filter(c => c.generation_id == filterForm.generation_id);
+    }
+    if (filterForm.program_id) {
+        return props.classes.filter(c => c.generation?.program_id == filterForm.program_id);
+    }
+    if (filterForm.major_id) {
+        return props.classes.filter(c => c.generation?.program?.major_id == filterForm.major_id);
+    }
+    return props.classes;
+});
 </script>
 
 <template>
@@ -176,48 +312,182 @@ const formatTime = (time) => {
 
             <!-- Main Content Card -->
             <div class="bg-white shadow-sm rounded-lg">
-                <!-- Table Header with Filter and Add Button -->
+                <!-- Table Header with Add Button -->
                 <div class="px-6 py-4 border-b border-gray-200">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="flex items-center justify-between">
                         <div>
                             <h3 class="text-lg font-medium text-gray-900">All Schedules</h3>
-                            <p class="mt-1 text-sm text-gray-500">View and manage class schedules.</p>
+                            <p class="mt-1 text-sm text-gray-500">
+                                View and manage class schedules
+                                <span v-if="hasActiveFilters()" class="text-indigo-600 font-medium">
+                                    (filtered)
+                                </span>
+                            </p>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <!-- Day Filter -->
-                            <select v-model="selectedDay"
-                                class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                        <Link :href="route('schedules.create')"
+                            class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors whitespace-nowrap">
+                            <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 4v16m8-8H4" />
+                            </svg>
+                            Add Schedule
+                        </Link>
+                    </div>
+                </div>
+
+                <!-- Filters Panel - Always Visible -->
+                <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-8">
+                        <!-- Search -->
+                        <div class="lg:col-span-2">
+                            <label for="search" class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+                            <input v-model="filterForm.search" type="text" id="search"
+                                placeholder="Class, subject, teacher..."
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                        </div>
+
+                        <!-- Major -->
+                        <div>
+                            <label for="major" class="block text-sm font-medium text-gray-700 mb-1">Major</label>
+                            <select v-model="filterForm.major_id" id="major"
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                <option value="">All Majors</option>
+                                <option v-for="major in majors" :key="major.id" :value="major.id">
+                                    {{ major.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Program -->
+                        <div>
+                            <label for="program" class="block text-sm font-medium text-gray-700 mb-1">Program</label>
+                            <select v-model="filterForm.program_id" id="program"
+                                :disabled="!filterForm.major_id && programs.length > 20"
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed">
+                                <option value="">All Programs</option>
+                                <option v-for="program in filteredPrograms" :key="program.id" :value="program.id">
+                                    {{ program.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Generation -->
+                        <div>
+                            <label for="generation"
+                                class="block text-sm font-medium text-gray-700 mb-1">Generation</label>
+                            <select v-model="filterForm.generation_id" id="generation"
+                                :disabled="!filterForm.program_id && !filterForm.major_id && generations.length > 20"
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed">
+                                <option value="">All Generations</option>
+                                <option v-for="gen in filteredGenerations" :key="gen.id" :value="gen.id">
+                                    Gen {{ gen.generation_number }} ({{ gen.year }})
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Class -->
+                        <div>
+                            <label for="class" class="block text-sm font-medium text-gray-700 mb-1">Class</label>
+                            <select v-model="filterForm.class_id" id="class"
+                                :disabled="!filterForm.generation_id && !filterForm.program_id && !filterForm.major_id && classes.length > 20"
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm disabled:bg-gray-100 disabled:cursor-not-allowed">
+                                <option value="">All Classes</option>
+                                <option v-for="cls in filteredClasses" :key="cls.id" :value="cls.id">
+                                    {{ cls.name }} ({{ cls.code }})
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Year Level -->
+                        <div>
+                            <label for="year_level" class="block text-sm font-medium text-gray-700 mb-1">Year</label>
+                            <select v-model="filterForm.year_level" id="year_level"
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                <option value="">All Years</option>
+                                <option :value="1">Year 1</option>
+                                <option :value="2">Year 2</option>
+                                <option :value="3">Year 3</option>
+                                <option :value="4">Year 4</option>
+                                <option :value="5">Year 5</option>
+                                <option :value="6">Year 6</option>
+                            </select>
+                        </div>
+
+                        <!-- Day of Week -->
+                        <div>
+                            <label for="day_of_week" class="block text-sm font-medium text-gray-700 mb-1">Day</label>
+                            <select v-model="filterForm.day_of_week" id="day_of_week"
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                <option value="">All Days</option>
                                 <option v-for="day in daysOfWeek" :key="day.value" :value="day.value">
                                     {{ day.label }}
                                 </option>
                             </select>
+                        </div>
+                    </div>
 
-                            <!-- Add Button -->
-                            <Link :href="route('schedules.create')"
-                                class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors whitespace-nowrap">
-                                <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <!-- Second Row -->
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-8 mt-4">
+                        <!-- Status -->
+                        <div>
+                            <label for="status" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                            <select v-model="filterForm.status" id="status"
+                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                <option value="">All Statuses</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+
+                        <!-- Spacer -->
+                        <div class="lg:col-span-5"></div>
+
+                        <!-- Per Page and Actions -->
+                        <div class="lg:col-span-2 flex items-end justify-end gap-3">
+                            <div class="flex items-center space-x-2">
+                                <label for="per_page" class="text-sm font-medium text-gray-700">Show:</label>
+                                <select v-model="filterForm.per_page" id="per_page"
+                                    class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                    <option :value="10">10</option>
+                                    <option :value="25">25</option>
+                                    <option :value="50">50</option>
+                                    <option :value="100">100</option>
+                                </select>
+                            </div>
+                            <button v-if="hasActiveFilters()" @click="resetFilters" type="button"
+                                class="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 transition-colors whitespace-nowrap">
+                                <svg class="mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 4v16m8-8H4" />
+                                        d="M6 18L18 6M6 6l12 12" />
                                 </svg>
-                                Add Schedule
-                            </Link>
+                                Clear
+                            </button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Empty State -->
-                <div v-if="filteredSchedules.length === 0" class="text-center py-12 px-6">
+                <div v-if="schedules.data.length === 0" class="text-center py-12 px-6">
                     <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    <h3 class="mt-2 text-sm font-semibold text-gray-900">No schedules</h3>
+                    <h3 class="mt-2 text-sm font-semibold text-gray-900">
+                        {{ hasActiveFilters() ? 'No schedules found' : 'No schedules' }}
+                    </h3>
                     <p class="mt-1 text-sm text-gray-500">
-                        <span>
+                        <span v-if="hasActiveFilters()">
+                            Try adjusting your filters to find what you're looking for.
+                        </span>
+                        <span v-else>
                             Get started by creating a new schedule.
                         </span>
                     </p>
                     <div class="mt-6">
+                        <button v-if="hasActiveFilters()" @click="resetFilters" type="button"
+                            class="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 mr-3">
+                            Clear Filters
+                        </button>
                         <Link :href="route('schedules.create')"
                             class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
                             <svg class="mr-1.5 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -269,32 +539,30 @@ const formatTime = (time) => {
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white">
-                            <tr v-for="(schedule, index) in filteredSchedules" :key="schedule.id"
+                            <tr v-for="(schedule, index) in schedules.data" :key="schedule.id"
                                 class="hover:bg-gray-50 transition-colors">
                                 <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-900">
-                                    {{ index + 1 }}
+                                    {{ schedules.from + index }}
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="text-sm font-medium text-gray-900">
                                         {{ schedule.class?.name || 'N/A' }}
                                     </div>
                                     <div class="text-sm text-gray-500">
-                                        {{ schedule.class?.code || '' }}
+                                        {{ schedule.class?.code || '' }} • Year {{ schedule.class?.year_level || 'N/A'
+                                        }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div v-if="schedule.subject" class="text-sm">
+                                    <div class="text-sm">
                                         <span
                                             class="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800">
-                                            {{ schedule.subject.code }}
+                                            {{ schedule.subject?.code || 'N/A' }}
                                         </span>
                                         <div class="mt-1 text-gray-900">
-                                            {{ schedule.subject.name }}
+                                            {{ schedule.subject?.name || 'N/A' }}
                                         </div>
                                     </div>
-                                    <span v-else class="text-sm text-gray-400 italic">
-                                        No subject
-                                    </span>
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                                     {{ schedule.teacher?.name || 'N/A' }}
@@ -340,6 +608,9 @@ const formatTime = (time) => {
                         </tbody>
                     </table>
                 </div>
+
+                <!-- Pagination -->
+                <Pagination v-if="schedules.data.length > 0" :data="schedules" :preserve-query="filters" />
             </div>
         </div>
     </SidebarLayout>
