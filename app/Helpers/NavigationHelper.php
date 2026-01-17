@@ -18,6 +18,7 @@ class NavigationHelper
                 ['name' => 'Classes', 'route' => 'classes.index', 'icon' => 'building'],
                 ['name' => 'Schedules', 'route' => 'schedules.index', 'icon' => 'calendar'],
                 ['name' => 'Students', 'route' => 'students.index', 'icon' => 'users'],
+                ['name' => 'Attendance', 'route' => 'attendances.index', 'icon' => 'clipboard-check'],
             ],
             'staff' => [
                 ['name' => 'Dashboard', 'route' => 'dashboard.staff', 'icon' => 'dashboard'],
@@ -29,6 +30,7 @@ class NavigationHelper
                 ['name' => 'Classes', 'route' => 'classes.index', 'icon' => 'building'],
                 ['name' => 'Schedules', 'route' => 'schedules.index', 'icon' => 'calendar'],
                 ['name' => 'Students', 'route' => 'students.index', 'icon' => 'users'],
+                ['name' => 'Attendance', 'route' => 'attendances.index', 'icon' => 'clipboard-check'],
             ],
             'student' => [
                 ['name' => 'Dashboard', 'route' => 'dashboard.student', 'icon' => 'dashboard'],

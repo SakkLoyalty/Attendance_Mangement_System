@@ -117,11 +117,36 @@ class ClassModel extends Model
     }
 
     /**
-     * Get the students enrolled in the class.
+     * Get all generation-class enrollments for this class.
+     * Returns GenerationClassStudent pivot records.
+     */
+    public function enrollments()
+    {
+        return $this->hasMany(GenerationClassStudent::class, 'class_id');
+    }
+
+    /**
+     * Get the students enrolled in this class (through generation_class_student).
      */
     public function students()
     {
-        return $this->belongsToMany(Student::class, 'class_student', 'class_id', 'student_id')
+        return $this->hasManyThrough(
+            Student::class,
+            GenerationClassStudent::class,
+            'class_id', // Foreign key on generation_class_student table
+            'id', // Foreign key on students table
+            'id', // Local key on classes table
+            'student_id' // Local key on generation_class_student table
+        );
+    }
+
+    /**
+     * Alternative: Get students using belongsToMany with the three-way pivot.
+     */
+    public function studentsViaPivot()
+    {
+        return $this->belongsToMany(Student::class, 'generation_class_student', 'class_id', 'student_id')
+            ->withPivot('generation_id')
             ->withTimestamps();
     }
 }

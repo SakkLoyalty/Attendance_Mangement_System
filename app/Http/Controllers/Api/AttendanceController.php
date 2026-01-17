@@ -11,11 +11,305 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
+use Inertia\Inertia;
 
 class AttendanceController extends Controller
 {
     /**
-     * Mark attendance for a student.
+     * Display attendance listing (Web).
+     * Lists attendance grouped by class with filters.
+     */
+    public function index(Request $request)
+    {
+        $search = $request->input('search');
+        $majorId = $request->input('major_id');
+        $programId = $request->input('program_id');
+        $generationId = $request->input('generation_id');
+        $classId = $request->input('class_id');
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+        $perPage = $request->input('per_page', 10);
+
+        // Base query for classes with attendance data
+        $query = ClassModel::with([
+            'generation.program.major',
+            'schedules' => function ($q) use ($startDate, $endDate) {
+                $q->where('status', 'active');
+
+                // Only filter day_of_week when user selects exact same day (optional logic)
+                if ($startDate && $endDate && $startDate === $endDate) {
+                    $dayOfWeek = strtolower(Carbon::parse($startDate)->format('l'));
+                    $q->where('day_of_week', $dayOfWeek);
+                }
+            }
+        ]);
+
+        // Apply search filter
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ILIKE', "%{$search}%")
+                    ->orWhere('code', 'ILIKE', "%{$search}%")
+                    ->orWhere('room', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        // Filter by major
+        if ($majorId) {
+            $query->whereHas('generation.program', function ($q) use ($majorId) {
+                $q->where('major_id', $majorId);
+            });
+        }
+
+        // Filter by program
+        if ($programId) {
+            $query->whereHas('generation', function ($q) use ($programId) {
+                $q->where('program_id', $programId);
+            });
+        }
+
+        // Filter by generation
+        if ($generationId) {
+            $query->where('generation_id', $generationId);
+        }
+
+        // Filter by specific class
+        if ($classId) {
+            $query->where('id', $classId);
+        }
+
+        // Only get active classes
+        $query->where('status', 'active');
+
+        $classes = $query->orderBy('name', 'asc')->paginate($perPage);
+
+        // Get attendance stats for each class
+        $classesWithStats = $classes->getCollection()->map(function ($class) use ($startDate, $endDate) {
+            $scheduleIds = $class->schedules->pluck('id');
+
+            $attendanceQuery = Attendance::whereIn('schedule_id', $scheduleIds);
+
+            if ($startDate && $endDate) {
+                $attendanceQuery->whereBetween('date', [$startDate, $endDate]);
+            } elseif ($startDate) {
+                $attendanceQuery->whereDate('date', $startDate);
+            } else {
+                $attendanceQuery->whereDate('date', Carbon::today());
+            }
+
+            $attendances = $attendanceQuery->get();
+
+            $class->attendance_stats = [
+                'total_enrolled' => $class->enrollments()->count(),
+                'total_present' => $attendances->where('status', 'present')->count(),
+                'total_late' => $attendances->where('status', 'late')->count(),
+                'total_absent' => $attendances->where('status', 'absent')->count(),
+                'total_marked' => $attendances->count(),
+            ];
+
+            return $class;
+        });
+
+        $classes->setCollection($classesWithStats);
+
+        // Get filter options
+        $majors = \App\Models\Major::orderBy('name', 'asc')->get(['id', 'name']);
+
+        $programs = \App\Models\Program::query()
+            ->when($majorId, function ($q) use ($majorId) {
+                $q->where('major_id', $majorId);
+            })
+            ->with('major:id,name')
+            ->orderBy('name', 'asc')
+            ->get(['id', 'name', 'major_id']);
+
+        $generations = \App\Models\Generation::query()
+            ->when($programId, function ($q) use ($programId) {
+                $q->where('program_id', $programId);
+            })
+            ->when($majorId && !$programId, function ($q) use ($majorId) {
+                $q->whereHas('program', function ($q) use ($majorId) {
+                    $q->where('major_id', $majorId);
+                });
+            })
+            ->where('status', 'active')
+            ->with('program:id,name,major_id')
+            ->orderBy('year', 'desc')
+            ->get(['id', 'year', 'generation_number', 'name', 'program_id']);
+
+        $classList = ClassModel::query()
+            ->when($generationId, function ($q) use ($generationId) {
+                $q->where('generation_id', $generationId);
+            })
+            ->when($programId && !$generationId, function ($q) use ($programId) {
+                $q->whereHas('generation', function ($q) use ($programId) {
+                    $q->where('program_id', $programId);
+                });
+            })
+            ->where('status', 'active')
+            ->with('generation.program')
+            ->orderBy('name', 'asc')
+            ->get(['id', 'name', 'code', 'generation_id']);
+
+        // Check if request wants JSON (API) or HTML (Web)
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $classes,
+                'majors' => $majors,
+                'programs' => $programs,
+                'generations' => $generations,
+                'classes' => $classList,
+            ], 200);
+        }
+
+        // Return Inertia response for web
+        return Inertia::render('Attendances/Index', [
+            'classes' => $classes,
+            'majors' => $majors,
+            'programs' => $programs,
+            'generations' => $generations,
+            'classList' => $classList,
+            'filters' => [
+                'search' => $search,
+                'major_id' => $majorId ? (int)$majorId : null,
+                'program_id' => $programId ? (int)$programId : null,
+                'generation_id' => $generationId ? (int)$generationId : null,
+                'class_id' => $classId ? (int)$classId : null,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'per_page' => (int)$perPage,
+            ],
+        ]);
+    }
+
+    /**
+     * Show attendance detail for a specific class (Web).
+     * Shows weekly schedule organized by day. Click on schedule to see students.
+     */
+    public function show(Request $request, string $classId)
+    {
+        $startDate = $request->input('start_date', Carbon::today()->format('Y-m-d'));
+        $endDate = $request->input('end_date', Carbon::today()->format('Y-m-d'));
+        $scheduleId = $request->input('schedule_id'); // Optional: to show specific schedule
+
+        $class = ClassModel::with([
+            'generation.program.major',
+            'schedules' => function ($q) {
+                $q->where('status', 'active')
+                    ->orderByRaw("CASE day_of_week 
+                        WHEN 'monday' THEN 1 
+                        WHEN 'tuesday' THEN 2 
+                        WHEN 'wednesday' THEN 3 
+                        WHEN 'thursday' THEN 4 
+                        WHEN 'friday' THEN 5 
+                        WHEN 'saturday' THEN 6 
+                        WHEN 'sunday' THEN 7 
+                        END")
+                    ->orderBy('start_time');
+            },
+            'schedules.subject',
+            'schedules.teacher',
+        ])->findOrFail($classId);
+
+        // If specific schedule is selected, get attendance for that schedule only
+        if ($scheduleId) {
+            $schedule = $class->schedules->where('id', $scheduleId)->first();
+
+            if (!$schedule) {
+                abort(404, 'Schedule not found');
+            }
+
+            // Get all enrolled students with their attendance for this specific schedule
+            $students = $class->enrollments()->with('student')->get()->map(function ($enrollment) use ($scheduleId, $startDate, $endDate) {
+                $student = $enrollment->student;
+
+                // Get attendance for this specific schedule on selected date
+                $attendance = Attendance::where('student_id', $student->id)
+                    ->where('schedule_id', $scheduleId)
+                    ->whereBetween('date', [$startDate, $endDate])
+                    ->orderBy('date', 'desc')
+                    ->first();
+
+                $student->attendance = $attendance;
+                $student->has_attended = $attendance !== null;
+
+                return $student;
+            });
+
+            // Get statistics for this schedule
+            $attendances = Attendance::where('schedule_id', $scheduleId)
+                ->whereBetween('date', [$startDate, $endDate])
+                ->get();
+
+
+            $stats = [
+                'total_students' => $students->count(),
+                'students_attended' => $students->where('has_attended', true)->count(),
+                'students_not_attended' => $students->where('has_attended', false)->count(),
+                'total_present' => $attendances->where('status', 'present')->count(),
+                'total_late' => $attendances->where('status', 'late')->count(),
+                'total_absent' => $attendances->where('status', 'absent')->count(),
+            ];
+
+            $selectedSchedule = $schedule;
+        } else {
+            // No specific schedule selected - show overall stats
+            $students = collect();
+
+            // Get overall attendance statistics for the selected date
+            $scheduleIds = $class->schedules->pluck('id');
+            $attendances = Attendance::where('schedule_id', $scheduleId)
+                ->whereBetween('date', [$startDate, $endDate])
+                ->get();
+
+            // Count unique students who have marked attendance
+            $uniqueStudentIds = $attendances->pluck('student_id')->unique();
+            $totalEnrolled = $class->enrollments()->count();
+
+            $stats = [
+                'total_students' => $totalEnrolled,
+                'students_attended' => $uniqueStudentIds->count(),
+                'students_not_attended' => $totalEnrolled - $uniqueStudentIds->count(),
+                'total_present' => $attendances->where('status', 'present')->count(),
+                'total_late' => $attendances->where('status', 'late')->count(),
+                'total_absent' => $attendances->where('status', 'absent')->count(),
+            ];
+
+            $selectedSchedule = null;
+        }
+
+        // Organize schedules by day
+        $schedulesByDay = $class->schedules->groupBy('day_of_week');
+
+        // Check if request wants JSON (API) or HTML (Web)
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'class' => $class,
+                    'students' => $students,
+                    'statistics' => $stats,
+                    'startDate' => $startDate,
+                    'endDate' => $endDate,
+                    'selected_schedule' => $selectedSchedule,
+                    'schedules_by_day' => $schedulesByDay,
+                ]
+            ], 200);
+        }
+
+        return Inertia::render('Attendances/Show', [
+            'classData' => $class,
+            'students' => $students,
+            'statistics' => $stats,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'selectedSchedule' => $selectedSchedule,
+            'schedulesByDay' => $schedulesByDay,
+        ]);
+    }
+
+    /**
+     * Mark attendance for a student (API).
      */
     public function markAttendance(Request $request): JsonResponse
     {
@@ -110,7 +404,7 @@ class AttendanceController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            $attendance->load(['schedule.class.program', 'schedule.teacher', 'student.user']);
+            $attendance->load(['schedule.class', 'schedule.teacher', 'student']);
 
             return response()->json([
                 'success' => true,
@@ -138,51 +432,11 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Get all attendance records.
-     */
-    public function index(Request $request): JsonResponse
-    {
-        $query = Attendance::with(['schedule.class', 'schedule.teacher', 'student.user']);
-
-        // Filter by date range
-        if ($request->has('start_date') && $request->has('end_date')) {
-            $query->dateRange($request->start_date, $request->end_date);
-        }
-
-        // Filter by status
-        if ($request->has('status')) {
-            $query->byStatus($request->status);
-        }
-
-        // Filter by student
-        if ($request->has('student_id')) {
-            $query->where('student_id', $request->student_id);
-        }
-
-        // Filter by class
-        if ($request->has('class_id')) {
-            $query->whereHas('schedule', function ($q) use ($request) {
-                $q->where('class_id', $request->class_id);
-            });
-        }
-
-        $attendances = $query->orderBy('date', 'desc')
-            ->orderBy('check_in_time', 'desc')
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $attendances,
-            'total' => $attendances->count()
-        ], 200);
-    }
-
-    /**
-     * Get attendance by schedule.
+     * Get attendance by schedule (API).
      */
     public function getBySchedule(string $scheduleId, Request $request): JsonResponse
     {
-        $schedule = Schedule::with(['class.program.major', 'teacher'])->find($scheduleId);
+        $schedule = Schedule::with(['class.generation.program.major', 'teacher'])->find($scheduleId);
 
         if (!$schedule) {
             return response()->json([
@@ -192,7 +446,7 @@ class AttendanceController extends Controller
         }
 
         $query = Attendance::where('schedule_id', $scheduleId)
-            ->with(['student.user']);
+            ->with(['student']);
 
         // Filter by date
         if ($request->has('date')) {
@@ -227,11 +481,11 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Get attendance by class.
+     * Get attendance by class (API).
      */
     public function getByClass(string $classId, Request $request): JsonResponse
     {
-        $class = ClassModel::with(['program.major', 'schedules'])->find($classId);
+        $class = ClassModel::with(['generation.program.major', 'schedules'])->find($classId);
 
         if (!$class) {
             return response()->json([
@@ -243,7 +497,7 @@ class AttendanceController extends Controller
         $scheduleIds = $class->schedules->pluck('id');
 
         $query = Attendance::whereIn('schedule_id', $scheduleIds)
-            ->with(['schedule.teacher', 'student.user']);
+            ->with(['schedule.teacher', 'student']);
 
         // Filter by date
         if ($request->has('date')) {
@@ -278,11 +532,11 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Get attendance statistics for a student.
+     * Get attendance statistics for a student (API).
      */
     public function getStudentStats(string $studentId, Request $request): JsonResponse
     {
-        $student = Student::with(['user', 'program'])->find($studentId);
+        $student = Student::with(['enrollments.generation.program'])->find($studentId);
 
         if (!$student) {
             return response()->json([
@@ -330,7 +584,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Delete an attendance record.
+     * Delete an attendance record (API).
      */
     public function destroy(string $id): JsonResponse
     {

@@ -191,23 +191,45 @@ class ClassController extends Controller
     }
 
     /**
-     * Display the specified class (API only).
+     * Display the specified class.
      */
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id)
     {
-        $class = ClassModel::with(['generation.program.major', 'schedules', 'enrollments.student'])->find($id);
+        $class = ClassModel::with([
+            'generation.program.major',
+            'schedules' => function ($query) {
+                $query->where('status', 'active')
+                    ->orderBy('day_of_week')
+                    ->orderBy('start_time');
+            },
+            'schedules.subject',
+            'schedules.teacher',
+            'enrollments.student' // Load enrollments (GenerationClassStudent) with students
+        ])->find($id);
 
         if (!$class) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Class not found'
-            ], 404);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Class not found'
+                ], 404);
+            }
+            abort(404);
         }
 
-        return response()->json([
-            'success' => true,
-            'data' => $class
-        ], 200);
+        // Check if request wants JSON (API) or HTML (Web)
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => $class
+            ], 200);
+        }
+
+        // Return Inertia response for web
+        return Inertia::render('Classes/Show', [
+            'classData' => $class,
+            'enrollmentCount' => $class->enrollments->count(), // Count enrollment records
+        ]);
     }
 
     /**
@@ -302,7 +324,7 @@ class ClassController extends Controller
             abort(404);
         }
 
-        // Check if class has enrollments
+        // Check if class has enrolled students
         $enrollmentsCount = $class->enrollments()->count();
 
         if ($enrollmentsCount > 0) {

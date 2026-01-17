@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\GenerationController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\AttendanceController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -112,6 +113,7 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
     Route::get('/classes/create', [ClassController::class, 'create'])->name('classes.create');
     Route::post('/classes', [ClassController::class, 'store'])->name('classes.store');
+    Route::get('/classes/{id}/show', [ClassController::class, 'show'])->name('classes.show');
     Route::get('/classes/{id}/edit', [ClassController::class, 'edit'])->name('classes.edit');
     Route::put('/classes/{id}', [ClassController::class, 'update'])->name('classes.update');
     Route::delete('/classes/{id}', [ClassController::class, 'destroy'])->name('classes.destroy');
@@ -140,10 +142,14 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::put('/students/{id}', [StudentController::class, 'update'])->name('students.update');
     Route::delete('/students/{id}', [StudentController::class, 'destroy'])->name('students.destroy');
 
-    // *** ADD THESE NEW ENROLLMENT ROUTES HERE ***
+    // Student enrollment routes
     Route::get('/students/{id}/enrollments', [StudentController::class, 'manageEnrollments'])->name('students.enrollments');
     Route::post('/students/{id}/enroll', [StudentController::class, 'enroll'])->name('students.enroll');
     Route::delete('/students/{id}/unenroll', [StudentController::class, 'unenroll'])->name('students.unenroll');
+
+    // Attendance routes (Web Interface)
+    Route::get('/attendances', [AttendanceController::class, 'index'])->name('attendances.index');
+    Route::get('/attendances/{id}', [AttendanceController::class, 'show'])->name('attendances.show');
 });
 
 // Student-specific routes (View only)
@@ -178,6 +184,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Get all staff (for dropdowns, etc.)
     Route::get('/api/staff', [StaffController::class, 'getStaff']);
+
+    // Attendance API routes
+    Route::post('/api/attendance/mark', [AttendanceController::class, 'markAttendance']);
+    Route::get('/api/attendance/schedule/{scheduleId}', [AttendanceController::class, 'getBySchedule']);
+    Route::get('/api/attendance/class/{classId}', [AttendanceController::class, 'getByClass']);
+    Route::get('/api/attendance/student/{studentId}/stats', [AttendanceController::class, 'getStudentStats']);
+    Route::delete('/api/attendance/{id}', [AttendanceController::class, 'destroy']);
 });
 
 
