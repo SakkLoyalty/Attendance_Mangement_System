@@ -18,12 +18,7 @@ use Inertia\Inertia;
 
 // Homepage - accessible to everyone (including guests)
 Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
+    return redirect('/dashboard');
 });
 
 // Role-based Dashboard Routes
@@ -36,6 +31,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             'admin' => redirect()->route('dashboard.admin'),
             'staff' => redirect()->route('dashboard.staff'),
             'student' => redirect()->route('dashboard.student'),
+            'guest' => Inertia::render('Dashboard'),
             default => redirect('/')->with('error', 'You do not have access to the dashboard.'),
         };
     })->name('dashboard');
