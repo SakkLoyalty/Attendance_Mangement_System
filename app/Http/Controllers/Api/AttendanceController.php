@@ -311,7 +311,7 @@ class AttendanceController extends Controller
     /**
      * Mark attendance for a student (API).
      */
-    public function markAttendance(Request $request): JsonResponse
+    public function markAttendance(Request $request)
     {
         try {
             $validated = $request->validate([
@@ -327,27 +327,17 @@ class AttendanceController extends Controller
             $class = $schedule->class;
 
             // Check if student is enrolled in this class
-            if (!$student->classes()->where('class_id', $class->id)->exists()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Student is not enrolled in this class'
-                ], 403);
+            if (!$student->isEnrolledIn($class->id)) {
+                return back()->with('error', 'Student is not enrolled in this class');
             }
 
             $today = Carbon::today();
-            $currentTime = Carbon::now();
+            $currentTime = Carbon::now();// Use Server time zone : 00z
             $currentDayOfWeek = strtolower($currentTime->format('l'));
 
             // Check if today matches the schedule day
             if ($schedule->day_of_week !== $currentDayOfWeek) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'This class is not scheduled for today',
-                    'data' => [
-                        'scheduled_day' => $schedule->day_of_week,
-                        'current_day' => $currentDayOfWeek
-                    ]
-                ], 400);
+                return back()->with('error', 'This class is not scheduled for today');
             }
 
             // Check if already marked attendance for today
@@ -357,11 +347,7 @@ class AttendanceController extends Controller
                 ->first();
 
             if ($existingAttendance) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Attendance already marked for today',
-                    'data' => $existingAttendance
-                ], 409);
+                return back()->with('error', 'Attendance already marked for today');
             }
 
             // Calculate distance from class location
@@ -376,8 +362,8 @@ class AttendanceController extends Controller
             $isValidLocation = $distance <= $class->radius;
 
             // Parse schedule times
-            $scheduleStart = Carbon::parse($schedule->start_time);
-            $scheduleEnd = Carbon::parse($schedule->end_time);
+            $scheduleStart = Carbon::parse($schedule->start_time, 'Asia/Phnom_Penh');
+            $scheduleEnd = Carbon::parse($schedule->end_time, 'Asia/Phnom_Penh');
             $lateThreshold = $scheduleStart->copy()->addMinutes($schedule->late_tolerance);
 
             // Determine status (present, late, or absent)
@@ -404,30 +390,12 @@ class AttendanceController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            $attendance->load(['schedule.class', 'schedule.teacher', 'student']);
+            $statusText = $status === 'present' ? 'present' : ($status === 'late' ? 'late' : 'absent');
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Attendance marked successfully',
-                'data' => [
-                    'attendance' => $attendance,
-                    'validation' => [
-                        'is_valid_location' => $isValidLocation,
-                        'distance_from_class' => round($distance, 2) . ' meters',
-                        'allowed_radius' => $class->radius . ' meters',
-                        'status' => $status,
-                        'check_in_time' => $currentTime->format('H:i:s'),
-                        'schedule_start' => $scheduleStart->format('H:i:s'),
-                        'late_threshold' => $lateThreshold->format('H:i:s'),
-                    ]
-                ]
-            ], 201);
+            return back()->with('success', "Attendance marked as {$statusText} at {$currentTime->format('h:i A')}");
+
         } catch (ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $e->errors()
-            ], 422);
+            return back()->withErrors($e->errors());
         }
     }
 
@@ -630,5 +598,332 @@ class AttendanceController extends Controller
         $distance = $earthRadius * $c;
 
         return round($distance, 2);
+    }
+
+    /**
+     * Get attendance data for the authenticated student.
+     */
+    public function attendance(Request $request)
+    {
+        $user = $request->user();
+
+        if (!$user) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized'
+                ], 401);
+            }
+            return redirect()->route('login');
+        }
+        $today = Carbon::now('Asia/Phnom_Penh');
+        $currentDayOfWeek = strtolower($today->format('l'));
+        $todayDate = $today->toDateString();
+
+        // Get student with enrollments and today's schedules
+        $student = Student::where('user_id', $user->id)
+            ->with([
+                'user',
+                'enrollments.generation.program',
+                'enrollments.class' => function ($query) use ($currentDayOfWeek) {
+                    $query->with([
+                        'schedules' => function ($q) use ($currentDayOfWeek) {
+                            $q->where('day_of_week', $currentDayOfWeek)
+                                ->where('status', 'active')
+                                ->with(['subject', 'teacher'])
+                                ->orderBy('start_time');
+                        }
+                    ]);
+                }
+            ])
+            ->first();
+
+        if (!$student) {
+            return redirect()->route('home')->with('error', 'Student profile not found');
+        }
+
+        // Collect today's schedules with attendance status
+        $todaySchedules = collect();
+        foreach ($student->enrollments as $enrollment) {
+            foreach ($enrollment->class->schedules as $schedule) {
+                // Add class and generation info
+                $schedule->class_info = $enrollment->class->only(['id', 'name', 'code', 'room', 'latitude', 'longitude', 'radius']);
+                $schedule->generation_info = $enrollment->generation->only(['id', 'name', 'year']);
+
+
+                // Check if attendance already marked for today
+                $attendance = Attendance::where('student_id', operator: $student->id)
+                    ->where('schedule_id', $schedule->id)
+                    ->where('date', $todayDate)
+                    ->first();
+
+
+
+                // Only get the fields you need from attendance
+                $schedule->attendance = $attendance ? $attendance->only([
+                    'id',
+                    'status',
+                    'check_in_time',
+                    'date',
+                    'latitude',
+                    'longitude',
+                    'distance_from_class',
+                    'is_valid_location'
+                ]) : null;
+
+                $todaySchedules->push($schedule);
+            }
+        }
+
+
+        return Inertia::render('Students/Attendance', [
+            'student' => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'email' => $student->email,
+                'student_id' => $student->student_id,
+            ],
+            'todaySchedules' => $todaySchedules,
+            'serverTime' => Carbon::now('Asia/Phnom_Penh')->toIso8601String(),
+            'serverTimestamp' => Carbon::now('Asia/Phnom_Penh')->timestamp * 1000, // JavaScript timestamp
+            'todayDate' => $todayDate,
+            'currentDay' => ucfirst($currentDayOfWeek),
+        ]);
+    }
+    /**
+     * Get attendance history for the authenticated student.
+     */
+    public function attendanceHistory(Request $request)
+    {
+        $user = $request->user();
+
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $student = Student::where('user_id', $user->id)->first();
+
+        if (!$student) {
+            return redirect()->route('home')->with('error', 'Student profile not found');
+        }
+
+        // Get all enrolled classes with schedules
+        $enrollments = $student->enrollments()
+            ->with([
+                'generation.program',
+                'class.schedules' => function ($query) {
+                    $query->where('status', 'active')
+                        ->with(['subject', 'teacher'])
+                        ->orderBy('day_of_week')
+                        ->orderBy('start_time');
+                }
+            ])
+            ->get();
+
+        $attendanceHistory = [];
+        $today = Carbon::now();
+
+        foreach ($enrollments as $enrollment) {
+            $class = $enrollment->class;
+
+            // Get class date range
+            $classStartDate = Carbon::parse($class->start_date);
+            $classEndDate = Carbon::parse($class->end_date);
+
+            // Don't go beyond today
+            $effectiveEndDate = $classEndDate->greaterThan($today) ? $today->copy() : $classEndDate->copy();
+
+            foreach ($class->schedules as $schedule) {
+                // Get all dates this schedule should occur from class start to today
+                $scheduleDates = $this->getScheduleDates(
+                    $classStartDate,
+                    $effectiveEndDate,
+                    $schedule->day_of_week
+                );
+
+                // Skip if no dates for this schedule
+                if (empty($scheduleDates)) {
+                    continue;
+                }
+
+                // Get all attendance records for this schedule
+                $attendanceRecords = Attendance::where('student_id', $student->id)
+                    ->where('schedule_id', $schedule->id)
+                    ->whereBetween('date', [$classStartDate->toDateString(), $effectiveEndDate->toDateString()])
+                    ->get()
+                    ->keyBy(function ($item) {
+                        return $item->date instanceof Carbon ? $item->date->toDateString() : $item->date;
+                    });
+
+                $scheduleHistory = [];
+
+                foreach ($scheduleDates as $date) {
+                    $dateString = $date->toDateString();
+                    $attendance = $attendanceRecords->get($dateString);
+
+                    // Determine status
+                    if ($attendance && $attendance->status != 'absent') {
+                        // Has attendance record
+                        $status = $attendance->status;
+                        $checkInTime = $attendance->check_in_time;
+                        $isValidLocation = $attendance->is_valid_location;
+                        $distance = $attendance->distance_from_class;
+                    } else {
+                        // No attendance record
+                        if ($date->isToday()) {
+                            // Today - check if time has passed
+                            $scheduleEndTime = Carbon::parse($schedule->end_time);
+                            $todayScheduleEnd = Carbon::today('Asia/Phnom_Penh')->setTimeFrom($scheduleEndTime);
+
+                            if (Carbon::now('Asia/Phnom_Penh')->greaterThan($todayScheduleEnd)) {
+                                // Time has passed, mark as missed
+                                $status = 'missed';
+                            } else {
+                                // Still time to attend
+                                $status = 'pending';
+                            }
+                        } elseif ($date->isFuture()) {
+                            // Future date
+                            $status = 'pending';
+                        } else {
+                            // Past date with no record = missed
+                            $status = 'missed';
+                        }
+
+                        $checkInTime = null;
+                        $isValidLocation = null;
+                        $distance = null;
+                    }
+
+                    $scheduleHistory[] = [
+                        'date' => $dateString,
+                        'day_name' => $date->format('l'),
+                        'formatted_date' => $date->format('M d, Y'),
+                        'status' => $status,
+                        'check_in_time' => $checkInTime,
+                        'is_valid_location' => $isValidLocation,
+                        'distance' => $distance,
+                        'is_today' => $date->isToday(),
+                        'is_future' => $date->isFuture(),
+                        'is_past' => $date->isPast(),
+                    ];
+                }
+
+                // Calculate statistics
+                $stats = [
+                    'total' => count($scheduleHistory),
+                    'present' => collect($scheduleHistory)->where('status', 'present')->count(),
+                    'late' => collect($scheduleHistory)->where('status', 'late')->count(),
+                    'missed' => collect($scheduleHistory)->where('status', 'missed')->count(),
+                    'pending' => collect($scheduleHistory)->where('status', 'pending')->count(),
+                ];
+
+                $attendanceHistory[] = [
+                    'schedule' => [
+                        'id' => $schedule->id,
+                        'day_of_week' => $schedule->day_of_week,
+                        'start_time' => $schedule->start_time,
+                        'end_time' => $schedule->end_time,
+                        'late_tolerance' => $schedule->late_tolerance,
+                    ],
+                    'subject' => [
+                        'id' => $schedule->subject->id,
+                        'name' => $schedule->subject->name,
+                        'code' => $schedule->subject->code,
+                    ],
+                    'teacher' => [
+                        'id' => $schedule->teacher->id,
+                        'name' => $schedule->teacher->name,
+                    ],
+                    'class' => [
+                        'id' => $class->id,
+                        'name' => $class->name,
+                        'code' => $class->code,
+                        'room' => $class->room,
+                        'start_date' => $class->start_date->format('M d, Y'),
+                        'end_date' => $class->end_date->format('M d, Y'),
+                    ],
+                    'generation' => [
+                        'name' => $enrollment->generation->name,
+                        'year' => $enrollment->generation->year,
+                    ],
+                    'records' => $scheduleHistory,
+                    'statistics' => $stats,
+                ];
+            }
+        }
+
+        // Calculate overall statistics
+        $allRecords = collect($attendanceHistory)->pluck('records')->flatten(1);
+
+        // Only count completed sessions (not pending) for attendance rate
+        $completedRecords = $allRecords->whereNotIn('status', ['pending']);
+
+        $overallStats = [
+            'total_sessions' => $allRecords->count(),
+            'completed_sessions' => $completedRecords->count(),
+            'present' => $allRecords->where('status', 'present')->count(),
+            'late' => $allRecords->where('status', 'late')->count(),
+            'missed' => $allRecords->where('status', 'missed')->count(),
+            'pending' => $allRecords->where('status', 'pending')->count(),
+        ];
+
+        // Calculate attendance rate (excluding pending)
+        if ($completedRecords->count() > 0) {
+            $attended = $overallStats['present'] + $overallStats['late'];
+            $overallStats['attendance_rate'] = round(($attended / $completedRecords->count()) * 100, 2);
+        } else {
+            $overallStats['attendance_rate'] = 0;
+
+        }
+
+        return Inertia::render('Students/AttendanceHistory', [
+            'student' => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'email' => $student->email,
+                'student_id' => $student->student_id,
+            ],
+            'attendanceHistory' => $attendanceHistory,
+            'overallStatistics' => $overallStats,
+        ]);
+    }
+
+    /**
+     * Get all dates a schedule should occur between start and end dates
+     */
+    private function getScheduleDates($startDate, $endDate, $dayOfWeek)
+    {
+        $dates = [];
+        $dayMapping = [
+            'monday' => Carbon::MONDAY,
+            'tuesday' => Carbon::TUESDAY,
+            'wednesday' => Carbon::WEDNESDAY,
+            'thursday' => Carbon::THURSDAY,
+            'friday' => Carbon::FRIDAY,
+            'saturday' => Carbon::SATURDAY,
+            'sunday' => Carbon::SUNDAY,
+        ];
+
+        $targetDay = $dayMapping[strtolower($dayOfWeek)];
+        $current = $startDate->copy();
+
+        // Move to first occurrence of the target day
+        while ($current->dayOfWeek !== $targetDay && $current->lte($endDate)) {
+            $current->addDay();
+        }
+
+        // If we went past end date, return empty
+        if ($current->greaterThan($endDate)) {
+            return $dates;
+        }
+
+        // Collect all occurrences
+        while ($current->lte($endDate)) {
+            $dates[] = $current->copy();
+            $current->addWeek();
+        }
+
+        return $dates;
     }
 }

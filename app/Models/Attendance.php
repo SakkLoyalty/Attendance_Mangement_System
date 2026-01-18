@@ -29,6 +29,12 @@ class Attendance extends Model
         'distance_from_class' => 'decimal:2',
     ];
 
+    // Hide relationships by default to prevent circular reference
+    protected $hidden = [
+        'schedule',
+        'student',
+    ];
+
     /**
      * Get the schedule that owns the attendance.
      */

@@ -4,7 +4,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import SidebarLayout from '@/Layouts/SidebarLayout.vue';
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import SearchableSelect from '@/Components/SearchableSelect.vue';
 
 const props = defineProps({
@@ -25,8 +25,8 @@ const form = useForm({
   code: props.classData.code,
   room: props.classData.room,
   radius: props.classData.radius || 50,
-  start_date: props.classData.start_date,
-  end_date: props.classData.end_date,
+  start_date: props.classData.start_date.split('T')[0],
+  end_date: props.classData.end_date.split('T')[0],
   status: props.classData.status,
   latitude: props.classData.latitude,
   longitude: props.classData.longitude,

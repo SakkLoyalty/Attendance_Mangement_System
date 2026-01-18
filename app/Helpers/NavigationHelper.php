@@ -34,6 +34,7 @@ class NavigationHelper
             ],
             'student' => [
                 ['name' => 'Dashboard', 'route' => 'dashboard.student', 'icon' => 'dashboard'],
+                ['name' => 'Attendance', 'route' => 'student.attendance', 'icon' => 'attendance'],
                 ['name' => 'My Schedule', 'route' => 'students.my-schedule', 'icon' => 'calendar'],
                 ['name' => 'My Class', 'route' => 'students.my-class', 'icon' => 'building'],
             ],
