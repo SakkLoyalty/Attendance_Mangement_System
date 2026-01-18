@@ -155,6 +155,9 @@ Route::middleware(['auth', 'staff'])->group(function () {
 // Student-specific routes (View only)
 Route::middleware(['auth', 'student'])->group(function () {
     // Students can only view their own schedule and class information
+    Route::get('/my-attendance', [AttendanceController::class, 'attendance'])->name('student.attendance');
+    Route::get('/my-attendance/history', [AttendanceController::class, 'attendanceHistory'])->name('student.attendance.history');
+    Route::post('/my-attendance/mark', [AttendanceController::class, 'markAttendance'])->name('attendance.markAttendance');
     Route::get('/my-schedule', [ScheduleController::class, 'mySchedule'])->name('students.my-schedule');
     Route::get('/my-class', [ClassController::class, 'myClass'])->name('students.my-class');
 });

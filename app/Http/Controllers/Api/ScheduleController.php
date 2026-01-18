@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use App\Models\ClassModel;
+use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\Subject;
 use App\Models\Major;
 use App\Models\Program;
 use App\Models\Generation;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -462,6 +464,163 @@ class ScheduleController extends Controller
                 'current_time' => $currentTime,
                 'schedule_day' => $schedule->day_of_week,
                 'schedule_time' => $schedule->start_time . ' - ' . $schedule->end_time,
+            ]
+        ], 200);
+    }
+
+
+    /**
+     * Get today's schedules for a specific student (API only).
+     */
+    public function getByStudentDaily(string $studentId): JsonResponse
+    {
+        $student = Student::find($studentId);
+
+        if (!$student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Student not found'
+            ], 404);
+        }
+
+        $today = strtolower(Carbon::now()->format('l')); // e.g., 'monday'
+
+        // Get all class IDs that the student is enrolled in
+        $classIds = $student->classes()->pluck('classes.id');
+
+        if ($classIds->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Student is not enrolled in any classes',
+                'data' => []
+            ], 200);
+        }
+
+        // Get today's schedules for those classes
+        $schedules = Schedule::whereIn('class_id', $classIds)
+            ->where('day_of_week', $today)
+            ->where('status', 'active')
+            ->with(['class.generation.program', 'subject', 'teacher'])
+            ->orderBy('start_time')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'student' => [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'student_id' => $student->student_id,
+                ],
+                'date' => Carbon::now()->format('Y-m-d'),
+                'day' => ucfirst($today),
+                'schedules' => $schedules
+            ]
+        ], 200);
+    }
+    /**
+     * Get all schedules for a specific student (API only).
+     */
+    public function getByStudent(string $studentId): JsonResponse
+    {
+        $student = Student::find($studentId);
+
+        if (!$student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Student not found'
+            ], 404);
+        }
+
+        // Get all class IDs that the student is enrolled in
+        $classIds = $student->classes()->pluck('classes.id');
+
+        if ($classIds->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Student is not enrolled in any classes',
+                'data' => []
+            ], 200);
+        }
+
+        // Get all schedules for those classes
+        $schedules = Schedule::whereIn('class_id', $classIds)
+            ->where('status', 'active')
+            ->with(['class.generation.program', 'subject', 'teacher'])
+            ->orderBy('day_of_week')
+            ->orderBy('start_time')
+            ->get();
+
+        // Group by day of week
+        $groupedSchedules = $schedules->groupBy('day_of_week');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'student' => [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'student_id' => $student->student_id,
+                ],
+                'schedules_by_day' => $groupedSchedules,
+                'total_schedules' => $schedules->count()
+            ]
+        ], 200);
+    }
+
+    /**
+     * Get schedules for a student by specific day (API only).
+     */
+    public function getByStudentAndDay(string $studentId, string $day): JsonResponse
+    {
+        $validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        $day = strtolower($day);
+
+        if (!in_array($day, $validDays)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid day of week'
+            ], 400);
+        }
+
+        $student = Student::find($studentId);
+
+        if (!$student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Student not found'
+            ], 404);
+        }
+
+        // Get all class IDs that the student is enrolled in
+        $classIds = $student->classes()->pluck('classes.id');
+
+        if ($classIds->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Student is not enrolled in any classes',
+                'data' => []
+            ], 200);
+        }
+
+        // Get schedules for the specified day
+        $schedules = Schedule::whereIn('class_id', $classIds)
+            ->where('day_of_week', $day)
+            ->where('status', 'active')
+            ->with(['class.generation.program', 'subject', 'teacher'])
+            ->orderBy('start_time')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'student' => [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'student_id' => $student->student_id,
+                ],
+                'day' => ucfirst($day),
+                'schedules' => $schedules
             ]
         ], 200);
     }
