@@ -155,7 +155,8 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/my-attendance/history', [AttendanceController::class, 'attendanceHistory'])->name('student.attendance.history');
     Route::post('/my-attendance/mark', [AttendanceController::class, 'markAttendance'])->name('attendance.markAttendance');
     Route::get('/my-schedule', [ScheduleController::class, 'mySchedule'])->name('students.my-schedule');
-    Route::get('/my-class', [ClassController::class, 'myClass'])->name('students.my-class');
+    Route::get('/my-class', [ClassController::class, 'myclass'])->name('students.my-class');
+    Route::get('/my-class/{id}', [ClassController::class ,'showClass'])->name('student.my-classes.show');
 });
 
 // API-only routes

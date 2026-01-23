@@ -3,10 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\ClassModel;
 use App\Models\Program;
 use App\Models\Generation;
+use App\Models\GenerationClassStudent;
 use App\Models\Major;
+use App\Models\Schedule;
+use App\Models\Student;
+use Illuminate\Container\Attributes\DB;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -433,5 +438,233 @@ class ClassController extends Controller
                 ]
             ]
         ], 200);
+    }
+    /**
+     * Display a listing of the student's enrolled classes.
+     */
+    public function myClass(Request $request)
+    {
+        // Get the authenticated user's student record
+        $user = $request->user();
+
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $student = Student::where('user_id', $user->id)->first();
+
+        if (!$student) {
+            return redirect()->route('home')->with('error', 'Student profile not found');
+        }
+
+
+        // Get ONLY the class IDs this student is enrolled in
+        // IMPORTANT: Table name is 'generation_class_student' (SINGULAR)
+        $enrolledClassIds = GenerationClassStudent::where('student_id', $student->id)
+            ->pluck('class_id')
+            ->toArray();
+
+        // If student is not enrolled in any classes
+        if (empty($enrolledClassIds)) {
+            return Inertia::render('Student/Classes/Index', [
+                'classes' => [
+                    'data' => [],
+                    'total' => 0,
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => 10,
+                    'from' => null,
+                    'to' => null,
+                    'links' => [],
+                ],
+                'student' => [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'email' => $student->email,
+                    'student_id' => $student->student_id,
+                ],
+                'filters' => $request->only(['search', 'status', 'per_page']),
+            ]);
+        }
+
+        // Build query - ONLY for classes this student is enrolled in
+        $query = ClassModel::whereIn('id', $enrolledClassIds)
+            ->with([
+                'generation.program.major',
+                'schedules.subject',
+                'schedules.teacher',
+            ]);
+
+        // Apply search filter
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%")
+                    ->orWhere('room', 'like', "%{$search}%");
+            });
+        }
+
+        // Apply status filter
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Get pagination limit
+        $perPage = $request->input('per_page', 6);
+
+        // Paginate results
+        $classes = $query->orderBy('start_date', 'desc')
+            ->orderBy('name')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        // Add attendance stats for each class - ONLY for this student
+        $classes->getCollection()->transform(function ($class) use ($student) {
+            $class->attendance_stats = $this->getAttendanceStats($class->id, $student->id);
+            return $class;
+        });
+        // dd($classes);        // Return Inertia response for web
+        return Inertia::render('MyClass/Index', [
+            'classes' => $classes,
+            'student' => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'email' => $student->email,
+                'student_id' => $student->student_id,
+            ],
+            'filters' => $request->only(['search', 'status', 'per_page']),
+        ]);
+    }
+
+    /**
+     * Display the specified class.
+     */
+    public function showClass(Request $request, $id)
+    {
+        $user = $request->user();
+
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $student = Student::where('user_id', $user->id)->first();
+
+        if (!$student) {
+            return redirect()->route('home')->with('error', 'Student profile not found');
+        }
+        $user = $request->user();
+
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $student = Student::where('user_id', $user->id)->first();
+
+        if (!$student) {
+            return redirect()->route('home')->with('error', 'Student profile not found');
+        }
+
+
+        // Check if this student is enrolled in this specific class
+        // IMPORTANT: Table name is 'generation_class_student' (SINGULAR)
+        $isEnrolled = GenerationClassStudent::where('student_id', $student->id)
+            ->where('class_id', $id)
+            ->exists();
+
+        if (!$isEnrolled) {
+            return Inertia::render('Error', [
+                'status' => 403,
+                'message' => 'You are not enrolled in this class.',
+            ]);
+        }
+
+        // Get the class with all related data
+        $class = ClassModel::with([
+            'generation.program.major',
+            'schedules' => function ($query) {
+                $query->with(['subject', 'teacher'])
+                    // ->orderByRaw("FIELD(day_of_week, 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')")
+                    ->orderBy('start_time');
+            },
+        ])->findOrFail($id);
+
+        // Get attendance statistics - ONLY for this student
+        $attendanceStats = $this->getAttendanceStats($class->id, $student->id);
+
+        // Get recent attendance records - ONLY for this student (last 10)
+        $recentAttendances = Attendance::where('student_id', $student->id)
+            ->whereHas('schedule', function ($q) use ($class) {
+                $q->where('class_id', $class->id);
+            })
+            ->with(['schedule.subject', 'schedule.teacher'])
+            ->orderBy('date', 'desc')
+            ->orderBy('check_in_time', 'desc')
+            ->take(10)
+            ->get();
+
+        // Calculate class progress
+        $classProgress = 0;
+        if ($class->start_date && $class->end_date) {
+            $today = now();
+            $startDate = \Carbon\Carbon::parse($class->start_date);
+            $endDate = \Carbon\Carbon::parse($class->end_date);
+
+            if ($today->lt($startDate)) {
+                $classProgress = 0;
+            } elseif ($today->gt($endDate)) {
+                $classProgress = 100;
+            } else {
+                $totalDays = $startDate->diffInDays($endDate) + 1;
+                $elapsedDays = $startDate->diffInDays($today) + 1;
+                $classProgress = $totalDays > 0 ? round(($elapsedDays / $totalDays) * 100) : 0;
+            }
+        }
+
+        // Return Inertia response for web
+        return Inertia::render('MyClass/Show', [
+            'classData' => $class,
+            'student' => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'email' => $student->email,
+                'student_id' => $student->student_id,
+            ],
+            'attendanceStats' => $attendanceStats,
+            'recentAttendances' => $recentAttendances,
+            'classProgress' => $classProgress,
+        ]);
+    }
+
+    /**
+     * Get attendance statistics for a specific student in a specific class.
+     */
+    private function getAttendanceStats($classId, $studentId)
+    {
+        // Get all schedule IDs for this class
+        $scheduleIds = Schedule::where('class_id', $classId)->pluck('id');
+
+        if ($scheduleIds->isEmpty()) {
+            return [
+                'present' => 0,
+                'late' => 0,
+                'absent' => 0,
+                'excused' => 0,
+                'total' => 0,
+            ];
+        }
+
+        // Get ONLY this student's attendance records for these schedules
+        $attendances = Attendance::where('student_id', $studentId)
+            ->whereIn('schedule_id', $scheduleIds)
+            ->get();
+
+        return [
+            'present' => $attendances->where('status', 'present')->count(),
+            'late' => $attendances->where('status', 'late')->count(),
+            'absent' => $attendances->where('status', 'absent')->count(),
+            'excused' => $attendances->where('status', 'excused')->count(),
+            'total' => $attendances->count(),
+        ];
     }
 }
