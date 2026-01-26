@@ -2,7 +2,7 @@
 import SidebarLayout from '@/Layouts/SidebarLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import Swal from 'sweetalert2';
 import { debounce } from 'lodash';
 
@@ -84,6 +84,12 @@ const deleteTeacher = (id, name) => {
 
 // Calculate stats
 const totalTeachers = props.teachers.total || 0;
+const activeTeachers = computed(() => {
+    return props.teachers.data.filter(t => t.status === 'active').length;
+});
+const inactiveTeachers = computed(() => {
+    return props.teachers.data.filter(t => t.status === 'inactive').length;
+});
 </script>
 
 <template>
@@ -98,7 +104,7 @@ const totalTeachers = props.teachers.total || 0;
 
         <div class="space-y-6">
             <!-- Stats Cards -->
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="bg-white overflow-hidden shadow rounded-lg">
                     <div class="p-5">
                         <div class="flex items-center">
@@ -127,6 +133,54 @@ const totalTeachers = props.teachers.total || 0;
                     <div class="p-5">
                         <div class="flex items-center">
                             <div class="flex-shrink-0">
+                                <svg class="h-6 w-6 text-green-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dl>
+                                    <dt class="text-sm font-medium text-gray-500 truncate">
+                                        Active
+                                    </dt>
+                                    <dd class="text-2xl font-semibold text-green-600">
+                                        {{ activeTeachers }}
+                                    </dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                                </svg>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dl>
+                                    <dt class="text-sm font-medium text-gray-500 truncate">
+                                        Inactive
+                                    </dt>
+                                    <dd class="text-2xl font-semibold text-gray-600">
+                                        {{ inactiveTeachers }}
+                                    </dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
                                 <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor"
                                     viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -136,7 +190,7 @@ const totalTeachers = props.teachers.total || 0;
                             <div class="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt class="text-sm font-medium text-gray-500 truncate">
-                                        Showing Results
+                                        Showing
                                     </dt>
                                     <dd class="text-2xl font-semibold text-gray-900">
                                         {{ teachers.data.length }}
@@ -274,6 +328,10 @@ const totalTeachers = props.teachers.total || 0;
                                     Phone
                                 </th>
                                 <th scope="col"
+                                    class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                                    Status
+                                </th>
+                                <th scope="col"
                                     class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
                                     Actions
                                 </th>
@@ -297,6 +355,14 @@ const totalTeachers = props.teachers.total || 0;
                                         </div>
                                         <div class="ml-4">
                                             <div class="text-sm font-medium text-gray-900">{{ teacher.name }}</div>
+                                            <div v-if="teacher.user_id" class="text-xs text-gray-500">
+                                                <span class="inline-flex items-center">
+                                                    <svg class="h-3 w-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                                                    </svg>
+                                                    Has login
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
                                 </td>
@@ -305,6 +371,22 @@ const totalTeachers = props.teachers.total || 0;
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                                     {{ teacher.phone || 'N/A' }}
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-4">
+                                    <span v-if="teacher.status === 'active'"
+                                        class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">
+                                        <svg class="mr-1 h-3 w-3" fill="currentColor" viewBox="0 0 8 8">
+                                            <circle cx="4" cy="4" r="3" />
+                                        </svg>
+                                        Active
+                                    </span>
+                                    <span v-else
+                                        class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800">
+                                        <svg class="mr-1 h-3 w-3" fill="currentColor" viewBox="0 0 8 8">
+                                            <circle cx="4" cy="4" r="3" />
+                                        </svg>
+                                        Inactive
+                                    </span>
                                 </td>
                                 <td
                                     class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium space-x-3">

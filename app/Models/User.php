@@ -70,4 +70,13 @@ class User extends Authenticatable
     {
         return $this->role === 'student';
     }
+
+    /**
+     * Check if user is teacher.
+     */
+    public function isTeacher(): bool
+    {
+        return $this->role === 'teacher';
+    }
+
 }

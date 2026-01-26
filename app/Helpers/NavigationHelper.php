@@ -38,6 +38,13 @@ class NavigationHelper
                 // ['name' => 'My Schedule', 'route' => 'students.my-schedule', 'icon' => 'calendar'],
                 ['name' => 'My Class', 'route' => 'students.my-class', 'icon' => 'building'],
             ],
+            'teacher' => [
+                ['name' => 'Dashboard', 'route' => 'dashboard.teacher', 'icon' => 'dashboard'],
+                ['name' => 'Attendance', 'route' => 'teacher.attendance', 'icon' => 'attendance'],
+                ['name' => 'Teaching History', 'route' => 'teacher.teaching.history', 'icon' => 'document'],
+                ['name' => 'Schedule', 'route' => 'teacher.schedule', 'icon' => 'calendar'],
+
+            ]
         ];
 
         return $navigation[$role] ?? [];

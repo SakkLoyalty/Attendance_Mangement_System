@@ -7,6 +7,8 @@ use App\Models\Attendance;
 use App\Models\Student;
 use App\Models\Schedule;
 use App\Models\ClassModel;
+use App\Models\Teacher;
+use App\Models\TeacherAttendance;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -171,13 +173,13 @@ class AttendanceController extends Controller
             'classList' => $classList,
             'filters' => [
                 'search' => $search,
-                'major_id' => $majorId ? (int)$majorId : null,
-                'program_id' => $programId ? (int)$programId : null,
-                'generation_id' => $generationId ? (int)$generationId : null,
-                'class_id' => $classId ? (int)$classId : null,
+                'major_id' => $majorId ? (int) $majorId : null,
+                'program_id' => $programId ? (int) $programId : null,
+                'generation_id' => $generationId ? (int) $generationId : null,
+                'class_id' => $classId ? (int) $classId : null,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
-                'per_page' => (int)$perPage,
+                'per_page' => (int) $perPage,
             ],
         ]);
     }
@@ -186,127 +188,127 @@ class AttendanceController extends Controller
      * Show attendance detail for a specific class (Web).
      * Shows weekly schedule organized by day. Click on schedule to see students.
      */
-    public function show(Request $request, string $classId)
-    {
-        $startDate = $request->input('start_date', Carbon::today()->format('Y-m-d'));
-        $endDate = $request->input('end_date', Carbon::today()->format('Y-m-d'));
-        $scheduleId = $request->input('schedule_id'); // Optional: to show specific schedule
+    // public function show(Request $request, string $classId)
+    // {
+    //     $startDate = $request->input('start_date', Carbon::today()->format('Y-m-d'));
+    //     $endDate = $request->input('end_date', Carbon::today()->format('Y-m-d'));
+    //     $scheduleId = $request->input('schedule_id'); // Optional: to show specific schedule
 
-        $class = ClassModel::with([
-            'generation.program.major',
-            'schedules' => function ($q) {
-                $q->where('status', 'active')
-                    ->orderByRaw("CASE day_of_week 
-                        WHEN 'monday' THEN 1 
-                        WHEN 'tuesday' THEN 2 
-                        WHEN 'wednesday' THEN 3 
-                        WHEN 'thursday' THEN 4 
-                        WHEN 'friday' THEN 5 
-                        WHEN 'saturday' THEN 6 
-                        WHEN 'sunday' THEN 7 
-                        END")
-                    ->orderBy('start_time');
-            },
-            'schedules.subject',
-            'schedules.teacher',
-        ])->findOrFail($classId);
+    //     $class = ClassModel::with([
+    //         'generation.program.major',
+    //         'schedules' => function ($q) {
+    //             $q->where('status', 'active')
+    //                 ->orderByRaw("CASE day_of_week 
+    //                     WHEN 'monday' THEN 1 
+    //                     WHEN 'tuesday' THEN 2 
+    //                     WHEN 'wednesday' THEN 3 
+    //                     WHEN 'thursday' THEN 4 
+    //                     WHEN 'friday' THEN 5 
+    //                     WHEN 'saturday' THEN 6 
+    //                     WHEN 'sunday' THEN 7 
+    //                     END")
+    //                 ->orderBy('start_time');
+    //         },
+    //         'schedules.subject',
+    //         'schedules.teacher',
+    //     ])->findOrFail($classId);
 
-        // If specific schedule is selected, get attendance for that schedule only
-        if ($scheduleId) {
-            $schedule = $class->schedules->where('id', $scheduleId)->first();
+    //     // If specific schedule is selected, get attendance for that schedule only
+    //     if ($scheduleId) {
+    //         $schedule = $class->schedules->where('id', $scheduleId)->first();
 
-            if (!$schedule) {
-                abort(404, 'Schedule not found');
-            }
+    //         if (!$schedule) {
+    //             abort(404, 'Schedule not found');
+    //         }
 
-            // Get all enrolled students with their attendance for this specific schedule
-            $students = $class->enrollments()->with('student')->get()->map(function ($enrollment) use ($scheduleId, $startDate, $endDate) {
-                $student = $enrollment->student;
+    //         // Get all enrolled students with their attendance for this specific schedule
+    //         $students = $class->enrollments()->with('student')->get()->map(function ($enrollment) use ($scheduleId, $startDate, $endDate) {
+    //             $student = $enrollment->student;
 
-                // Get attendance for this specific schedule on selected date
-                $attendance = Attendance::where('student_id', $student->id)
-                    ->where('schedule_id', $scheduleId)
-                    ->whereBetween('date', [$startDate, $endDate])
-                    ->orderBy('date', 'desc')
-                    ->first();
+    //             // Get attendance for this specific schedule on selected date
+    //             $attendance = Attendance::where('student_id', $student->id)
+    //                 ->where('schedule_id', $scheduleId)
+    //                 ->whereBetween('date', [$startDate, $endDate])
+    //                 ->orderBy('date', 'desc')
+    //                 ->first();
 
-                $student->attendance = $attendance;
-                $student->has_attended = $attendance !== null;
+    //             $student->attendance = $attendance;
+    //             $student->has_attended = $attendance !== null;
 
-                return $student;
-            });
+    //             return $student;
+    //         });
 
-            // Get statistics for this schedule
-            $attendances = Attendance::where('schedule_id', $scheduleId)
-                ->whereBetween('date', [$startDate, $endDate])
-                ->get();
+    //         // Get statistics for this schedule
+    //         $attendances = Attendance::where('schedule_id', $scheduleId)
+    //             ->whereBetween('date', [$startDate, $endDate])
+    //             ->get();
 
 
-            $stats = [
-                'total_students' => $students->count(),
-                'students_attended' => $students->where('has_attended', true)->count(),
-                'students_not_attended' => $students->where('has_attended', false)->count(),
-                'total_present' => $attendances->where('status', 'present')->count(),
-                'total_late' => $attendances->where('status', 'late')->count(),
-                'total_absent' => $attendances->where('status', 'absent')->count(),
-            ];
+    //         $stats = [
+    //             'total_students' => $students->count(),
+    //             'students_attended' => $students->where('has_attended', true)->count(),
+    //             'students_not_attended' => $students->where('has_attended', false)->count(),
+    //             'total_present' => $attendances->where('status', 'present')->count(),
+    //             'total_late' => $attendances->where('status', 'late')->count(),
+    //             'total_absent' => $attendances->where('status', 'absent')->count(),
+    //         ];
 
-            $selectedSchedule = $schedule;
-        } else {
-            // No specific schedule selected - show overall stats
-            $students = collect();
+    //         $selectedSchedule = $schedule;
+    //     } else {
+    //         // No specific schedule selected - show overall stats
+    //         $students = collect();
 
-            // Get overall attendance statistics for the selected date
-            $scheduleIds = $class->schedules->pluck('id');
-            $attendances = Attendance::where('schedule_id', $scheduleId)
-                ->whereBetween('date', [$startDate, $endDate])
-                ->get();
+    //         // Get overall attendance statistics for the selected date
+    //         $scheduleIds = $class->schedules->pluck('id');
+    //         $attendances = Attendance::where('schedule_id', $scheduleId)
+    //             ->whereBetween('date', [$startDate, $endDate])
+    //             ->get();
 
-            // Count unique students who have marked attendance
-            $uniqueStudentIds = $attendances->pluck('student_id')->unique();
-            $totalEnrolled = $class->enrollments()->count();
+    //         // Count unique students who have marked attendance
+    //         $uniqueStudentIds = $attendances->pluck('student_id')->unique();
+    //         $totalEnrolled = $class->enrollments()->count();
 
-            $stats = [
-                'total_students' => $totalEnrolled,
-                'students_attended' => $uniqueStudentIds->count(),
-                'students_not_attended' => $totalEnrolled - $uniqueStudentIds->count(),
-                'total_present' => $attendances->where('status', 'present')->count(),
-                'total_late' => $attendances->where('status', 'late')->count(),
-                'total_absent' => $attendances->where('status', 'absent')->count(),
-            ];
+    //         $stats = [
+    //             'total_students' => $totalEnrolled,
+    //             'students_attended' => $uniqueStudentIds->count(),
+    //             'students_not_attended' => $totalEnrolled - $uniqueStudentIds->count(),
+    //             'total_present' => $attendances->where('status', 'present')->count(),
+    //             'total_late' => $attendances->where('status', 'late')->count(),
+    //             'total_absent' => $attendances->where('status', 'absent')->count(),
+    //         ];
 
-            $selectedSchedule = null;
-        }
+    //         $selectedSchedule = null;
+    //     }
 
-        // Organize schedules by day
-        $schedulesByDay = $class->schedules->groupBy('day_of_week');
+    //     // Organize schedules by day
+    //     $schedulesByDay = $class->schedules->groupBy('day_of_week');
 
-        // Check if request wants JSON (API) or HTML (Web)
-        if ($request->expectsJson()) {
-            return response()->json([
-                'success' => true,
-                'data' => [
-                    'class' => $class,
-                    'students' => $students,
-                    'statistics' => $stats,
-                    'startDate' => $startDate,
-                    'endDate' => $endDate,
-                    'selected_schedule' => $selectedSchedule,
-                    'schedules_by_day' => $schedulesByDay,
-                ]
-            ], 200);
-        }
+    //     // Check if request wants JSON (API) or HTML (Web)
+    //     if ($request->expectsJson()) {
+    //         return response()->json([
+    //             'success' => true,
+    //             'data' => [
+    //                 'class' => $class,
+    //                 'students' => $students,
+    //                 'statistics' => $stats,
+    //                 'startDate' => $startDate,
+    //                 'endDate' => $endDate,
+    //                 'selected_schedule' => $selectedSchedule,
+    //                 'schedules_by_day' => $schedulesByDay,
+    //             ]
+    //         ], 200);
+    //     }
 
-        return Inertia::render('Attendances/Show', [
-            'classData' => $class,
-            'students' => $students,
-            'statistics' => $stats,
-            'startDate' => $startDate,
-            'endDate' => $endDate,
-            'selectedSchedule' => $selectedSchedule,
-            'schedulesByDay' => $schedulesByDay,
-        ]);
-    }
+    //     return Inertia::render('Attendances/Show', [
+    //         'classData' => $class,
+    //         'students' => $students,
+    //         'statistics' => $stats,
+    //         'startDate' => $startDate,
+    //         'endDate' => $endDate,
+    //         'selectedSchedule' => $selectedSchedule,
+    //         'schedulesByDay' => $schedulesByDay,
+    //     ]);
+    // }
 
     /**
      * Mark attendance for a student (API).
@@ -925,5 +927,527 @@ class AttendanceController extends Controller
         }
 
         return $dates;
+    }
+
+
+    /**
+     * Get attendance history for the authenticated teacher.
+     */
+    public function teacherAttendanceHistory(Request $request)
+{
+    $user = $request->user();
+
+    if (!$user) {
+        return redirect()->route('login');
+    }
+
+    $teacher = Teacher::where('user_id', $user->id)->first();
+
+    if (!$teacher) {
+        return redirect()->route('home')->with('error', 'Teacher profile not found');
+    }
+
+    // Get all schedules taught by this teacher
+    $schedules = Schedule::where('teacher_id', $teacher->id)
+        ->where('status', 'active')
+        ->with(['subject', 'class.generation.program'])
+        ->orderBy('day_of_week')
+        ->orderBy('start_time')
+        ->get();
+
+    $attendanceHistory = [];
+    $today = Carbon::now('Asia/Phnom_Penh');
+
+    foreach ($schedules as $schedule) {
+        $class = $schedule->class;
+
+        // Get class date range
+        $classStartDate = Carbon::parse($class->start_date)->setTimezone('Asia/Phnom_Penh');
+        $classEndDate = Carbon::parse($class->end_date)->setTimezone('Asia/Phnom_Penh');
+
+        // Check if class period has ended
+        $isClassCompleted = $classEndDate->lessThan($today);
+
+        // Don't go beyond today for ongoing classes
+        $effectiveEndDate = $classEndDate->greaterThan($today) ? $today->copy() : $classEndDate->copy();
+
+        // Get all dates this schedule should occur from class start to effective end
+        $scheduleDates = $this->getScheduleDates(
+            $classStartDate,
+            $effectiveEndDate,
+            $schedule->day_of_week
+        );
+
+        // Skip if no dates for this schedule
+        if (empty($scheduleDates)) {
+            continue;
+        }
+
+        // Get total enrolled students
+        $totalStudents = $class->enrollments()->count();
+
+        // Get all STUDENT attendance records for this schedule (for statistics)
+        $studentAttendanceRecords = Attendance::where('schedule_id', $schedule->id)
+            ->whereBetween('date', [$classStartDate->toDateString(), $effectiveEndDate->toDateString()])
+            ->get()
+            ->groupBy(function ($item) {
+                return $item->date instanceof Carbon ? $item->date->toDateString() : $item->date;
+            });
+
+        // Get all TEACHER attendance records for this schedule (for status determination)
+        $teacherAttendanceRecords = \App\Models\TeacherAttendance::where('schedule_id', $schedule->id)
+            ->where('teacher_id', $teacher->id)
+            ->whereBetween('date', [$classStartDate->toDateString(), $effectiveEndDate->toDateString()])
+            ->get()
+            ->keyBy(function ($item) {
+                return $item->date instanceof Carbon ? $item->date->toDateString() : $item->date;
+            });
+
+        $scheduleHistory = [];
+
+        foreach ($scheduleDates as $date) {
+            $date->setTimezone('Asia/Phnom_Penh');
+            $dateString = $date->toDateString();
+            
+            // Get student attendance for statistics
+            $dateAttendances = $studentAttendanceRecords->get($dateString, collect());
+
+            // Calculate student stats for this date
+            $present = $dateAttendances->where('status', 'present')->count();
+            $late = $dateAttendances->where('status', 'late')->count();
+            $absent = $dateAttendances->whereIn('status', ['absent', 'missed'])->count();
+            $totalMarked = $dateAttendances->count();
+
+            // Check if teacher has checked in for this date
+            $teacherAttendance = $teacherAttendanceRecords->get($dateString);
+            $teacherCheckedIn = $teacherAttendance !== null;
+
+            // Determine overall status based on TEACHER attendance
+            if ($date->isFuture()) {
+                $status = 'pending';
+            } elseif ($date->isToday()) {
+                // Check if time has passed
+                $scheduleEndTime = Carbon::parse($schedule->end_time)->setTimezone('Asia/Phnom_Penh');
+                $todayScheduleEnd = $date->copy()->setTimeFrom($scheduleEndTime);
+
+                if (Carbon::now('Asia/Phnom_Penh')->greaterThan($todayScheduleEnd)) {
+                    // Time has passed - check if teacher checked in
+                    $status = $teacherCheckedIn ? 'completed' : 'incomplete';
+                } else {
+                    // Class is in progress
+                    $status = $teacherCheckedIn ? 'completed' : 'in_progress';
+                }
+            } else {
+                // Past date - check if teacher checked in
+                $status = $teacherCheckedIn ? 'completed' : 'incomplete';
+            }
+
+            $scheduleHistory[] = [
+                'date' => $dateString,
+                'day_name' => $date->format('l'),
+                'formatted_date' => $date->format('M d, Y'),
+                'status' => $status,
+                'teacher_checked_in' => $teacherCheckedIn,
+                'teacher_check_in_time' => $teacherAttendance ? $teacherAttendance->check_in_time : null,
+                'teacher_status' => $teacherAttendance ? $teacherAttendance->status : null,
+                'total_students' => $totalStudents,
+                'total_marked' => $totalMarked,
+                'present' => $present,
+                'late' => $late,
+                'absent' => $absent,
+                'pending' => $totalStudents - $totalMarked,
+                'is_today' => $date->isToday(),
+                'is_future' => $date->isFuture(),
+                'is_past' => $date->isPast(),
+            ];
+        }
+
+        // Calculate statistics
+        $allRecords = collect($scheduleHistory);
+        $completedRecords = $allRecords->whereIn('status', ['completed', 'incomplete']);
+
+        $stats = [
+            'total' => count($scheduleHistory),
+            'completed' => $allRecords->where('status', 'completed')->count(),
+            'incomplete' => $allRecords->where('status', 'incomplete')->count(),
+            'pending' => $allRecords->whereIn('status', ['pending', 'in_progress'])->count(),
+            'in_progress' => $allRecords->where('status', 'in_progress')->count(),
+            'total_present' => $allRecords->sum('present'),
+            'total_late' => $allRecords->sum('late'),
+            'total_absent' => $allRecords->sum('absent'),
+            'teacher_attended' => $allRecords->where('teacher_checked_in', true)->count(),
+            'teacher_missed' => $allRecords->where('teacher_checked_in', false)->where('status', 'incomplete')->count(),
+        ];
+
+        // Create unique identifier for class+subject+schedule combination
+        $uniqueKey = $class->id . '-' . $schedule->subject_id . '-' . $schedule->id;
+
+        $attendanceHistory[] = [
+            'unique_key' => $uniqueKey,
+            'schedule' => $schedule,
+            'subject' => $schedule->subject,
+            'teacher' => $teacher,
+            'class' => $class,
+            'class_period' => [
+                'start_date' => $classStartDate->toDateString(),
+                'end_date' => $classEndDate->toDateString(),
+                'is_completed' => $isClassCompleted,
+                'is_ongoing' => !$isClassCompleted,
+            ],
+            'records' => $scheduleHistory,
+            'statistics' => $stats,
+        ];
+    }
+
+    // Calculate overall statistics
+    $allRecords = collect($attendanceHistory)->pluck('records')->flatten(1);
+    $completedRecords = $allRecords->whereIn('status', ['completed', 'incomplete']);
+    
+    $overallStats = [
+        'total_sessions' => $allRecords->count(),
+        'completed_sessions' => $allRecords->where('status', 'completed')->count(),
+        'incomplete_sessions' => $allRecords->where('status', 'incomplete')->count(),
+        'pending_sessions' => $allRecords->whereIn('status', ['pending', 'in_progress'])->count(),
+        'in_progress_sessions' => $allRecords->where('status', 'in_progress')->count(),
+        'total_present' => $allRecords->sum('present'),
+        'total_late' => $allRecords->sum('late'),
+        'total_absent' => $allRecords->sum('absent'),
+        'teacher_attended' => $allRecords->where('teacher_checked_in', true)->count(),
+        'teacher_missed' => $allRecords->where('teacher_checked_in', false)->where('status', 'incomplete')->count(),
+    ];
+
+    // Calculate completion rate based on teacher attendance
+    if ($completedRecords->count() > 0) {
+        $overallStats['completion_rate'] = round(($allRecords->where('status', 'completed')->count() / $completedRecords->count()) * 100);
+    } else {
+        $overallStats['completion_rate'] = 0;
+    }
+
+    return Inertia::render('Teachers/AttendanceHistory', [
+        'teacher' => [
+            'id' => $teacher->id,
+            'name' => $teacher->name,
+            'email' => $teacher->email,
+        ],
+        'attendanceHistory' => $attendanceHistory,
+        'overallStatistics' => $overallStats,
+    ]);
+}
+    /**
+     * Teacher check-in for their own attendance.
+     */
+    public function teacherCheckIn(Request $request)
+    {
+        try {
+            $validated = $request->validate([
+                'schedule_id' => 'required|exists:schedules,id',
+                'latitude' => 'required|numeric|between:-90,90',
+                'longitude' => 'required|numeric|between:-180,180',
+                'notes' => 'nullable|string',
+            ]);
+
+            $user = $request->user();
+            $teacher = Teacher::where('user_id', $user->id)->first();
+
+            if (!$teacher) {
+                return back()->with('error', 'Teacher profile not found');
+            }
+
+            $schedule = Schedule::with(['class'])->find($validated['schedule_id']);
+
+            // Verify this schedule belongs to this teacher
+            if ($schedule->teacher_id !== $teacher->id) {
+                return back()->with('error', 'This schedule does not belong to you');
+            }
+
+            $class = $schedule->class;
+            $today = Carbon::today();
+            $currentTime = Carbon::now();
+            $currentDayOfWeek = strtolower($currentTime->format('l'));
+
+            // Check if today matches the schedule day
+            if ($schedule->day_of_week !== $currentDayOfWeek) {
+                return back()->with('error', 'This class is not scheduled for today');
+            }
+
+            // Check if already checked in for today
+            $existingAttendance = TeacherAttendance::where('schedule_id', $validated['schedule_id'])
+                ->where('teacher_id', $teacher->id)
+                ->where('date', $today)
+                ->first();
+
+            if ($existingAttendance) {
+                return back()->with('error', 'You have already checked in for this class today');
+            }
+
+            // Calculate distance from class location
+            $distance = $this->calculateDistance(
+                $validated['latitude'],
+                $validated['longitude'],
+                $class->latitude,
+                $class->longitude
+            );
+
+            // Check if location is valid (within class radius)
+            $isValidLocation = $distance <= $class->radius;
+
+            // Parse schedule times
+            $scheduleStart = Carbon::parse($schedule->start_time, 'Asia/Phnom_Penh');
+            $scheduleEnd = Carbon::parse($schedule->end_time, 'Asia/Phnom_Penh');
+            $lateThreshold = $scheduleStart->copy()->addMinutes($schedule->late_tolerance);
+
+            // Determine status (present, late, or absent)
+            $status = 'absent';
+            if ($isValidLocation) {
+                if ($currentTime->lte($lateThreshold)) {
+                    $status = 'present';
+                } elseif ($currentTime->lte($scheduleEnd)) {
+                    $status = 'late';
+                }
+            }
+
+            // Create attendance record
+            $attendance = TeacherAttendance::create([
+                'schedule_id' => $validated['schedule_id'],
+                'teacher_id' => $teacher->id,
+                'date' => $today,
+                'check_in_time' => $currentTime->format('H:i:s'),
+                'latitude' => $validated['latitude'],
+                'longitude' => $validated['longitude'],
+                'status' => $status,
+                'is_valid_location' => $isValidLocation,
+                'distance_from_class' => $distance,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            $statusText = $status === 'present' ? 'present' : ($status === 'late' ? 'late' : 'absent');
+
+            return back()->with('success', "Check-in successful! Marked as {$statusText} at {$currentTime->format('h:i A')}");
+
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to check in: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Get attendance data for the authenticated teacher (updated to include teacher's own attendance).
+     */
+    public function teacherAttendance(Request $request)
+    {
+        
+        $user = $request->user();
+
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $teacher = Teacher::where('user_id', $user->id)->first();
+
+        if (!$teacher) {
+            return redirect()->route('home')->with('error', 'Teacher profile not found');
+        }
+
+        $today = Carbon::now('Asia/Phnom_Penh');
+        $currentDayOfWeek = strtolower($today->format('l'));
+        $todayDate = $today->toDateString();
+
+        // Get today's schedules for this teacher
+        $todaySchedules = Schedule::where('teacher_id', $teacher->id)
+            ->where('day_of_week', $currentDayOfWeek)
+            ->where('status', 'active')
+            ->with(['subject', 'class', 'teacher'])
+            ->orderBy('start_time')
+            ->get();
+
+        // For each schedule, get attendance statistics AND teacher's own attendance
+        $todaySchedules = $todaySchedules->map(function ($schedule) use ($todayDate, $teacher) {
+            // Get class info
+            $schedule->class_info = $schedule->class->only(['id', 'name', 'code', 'room', 'latitude', 'longitude', 'radius']);
+
+            // Get enrolled students count
+            $totalStudents = $schedule->class->enrollments()->count();
+
+            // Get student attendance records for today
+            $attendances = Attendance::where('schedule_id', $schedule->id)
+                ->where('date', $todayDate)
+                ->get();
+
+            // Calculate statistics
+            $schedule->attendance_stats = [
+                'total_students' => $totalStudents,
+                'total_marked' => $attendances->count(),
+                'present' => $attendances->where('status', 'present')->count(),
+                'late' => $attendances->where('status', 'late')->count(),
+                'absent' => $attendances->whereIn('status', ['absent', 'missed'])->count(),
+                'pending' => $totalStudents - $attendances->count(),
+            ];
+
+            // Get teacher's own attendance for this schedule
+            $teacherAttendance = TeacherAttendance::where('schedule_id', $schedule->id)
+                ->where('teacher_id', $teacher->id)
+                ->where('date', $todayDate)
+                ->first();
+
+            $schedule->teacher_attendance = $teacherAttendance ? $teacherAttendance : null;
+
+            return $schedule;
+        });
+        // dd($todaySchedules);
+        return Inertia::render('Teachers/Attendance', [
+            'teacher' => $teacher,
+            'todaySchedules' => $todaySchedules,
+            'serverTime' => Carbon::now('Asia/Phnom_Penh')->toIso8601String(),
+            'serverTimestamp' => Carbon::now('Asia/Phnom_Penh')->timestamp * 1000,
+            'todayDate' => $todayDate,
+            'currentDay' => ucfirst($currentDayOfWeek),
+        ]);
+    }
+
+    /**
+     * Show attendance detail for a specific class (Web).
+     */
+    /**
+     * Show attendance detail for a specific class (Web).
+     * Shows weekly schedule organized by day. Click on schedule to see students.
+     */
+    public function show(Request $request)
+    {
+        $classId = request('class');
+        $scheduleId = request('schedule_id');
+        $startDate = request('start_date', Carbon::today()->format('Y-m-d'));
+        $endDate = request('end_date', Carbon::today()->format('Y-m-d'));
+
+        $class = ClassModel::with([
+            'generation.program.major',
+            'schedules' => function ($q) {
+                $q->where('status', 'active')
+                    ->orderByRaw("CASE day_of_week 
+                    WHEN 'monday' THEN 1 
+                    WHEN 'tuesday' THEN 2 
+                    WHEN 'wednesday' THEN 3 
+                    WHEN 'thursday' THEN 4 
+                    WHEN 'friday' THEN 5 
+                    WHEN 'saturday' THEN 6 
+                    WHEN 'sunday' THEN 7 
+                    END")
+                    ->orderBy('start_time');
+            },
+            'schedules.subject',
+            'schedules.teacher',
+        ])->findOrFail($classId);
+
+        // If specific schedule is selected, get attendance for that schedule only
+        if ($scheduleId) {
+            $schedule = $class->schedules->where('id', $scheduleId)->first();
+
+            if (!$schedule) {
+                abort(404, 'Schedule not found');
+            }
+
+            // Get all enrolled students with their attendance for this specific schedule
+            $students = $class->enrollments()
+                ->with('student')
+                ->get()
+                ->map(function ($enrollment) use ($scheduleId, $startDate, $endDate) {
+                    $student = $enrollment->student;
+
+                    // Get attendance for this specific schedule on selected date
+                    $attendance = Attendance::where('student_id', $student->id)
+                        ->where('schedule_id', $scheduleId)
+                        ->whereBetween('date', [$startDate, $endDate])
+                        ->orderBy('date', 'desc')
+                        ->first();
+
+                    $student->attendance = $attendance;
+                    $student->has_attended = $attendance !== null;
+
+                    return $student;
+                })
+                ->sortBy('name')
+                ->values();
+
+            // Get statistics for this schedule
+            $attendances = Attendance::where('schedule_id', $scheduleId)
+                ->whereBetween('date', [$startDate, $endDate])
+                ->get();
+
+            $stats = [
+                'total_students' => $students->count(),
+                'students_attended' => $students->where('has_attended', true)->count(),
+                'students_not_attended' => $students->where('has_attended', false)->count(),
+                'total_present' => $attendances->where('status', 'present')->count(),
+                'total_late' => $attendances->where('status', 'late')->count(),
+                'total_absent' => $attendances->whereIn('status', ['absent', 'missed'])->count(),
+            ];
+
+            $selectedSchedule = [
+                'id' => $schedule->id,
+                'day_of_week' => $schedule->day_of_week,
+                'start_time' => $schedule->start_time,
+                'end_time' => $schedule->end_time,
+                'late_tolerance' => $schedule->late_tolerance,
+                'subject' => [
+                    'id' => $schedule->subject->id,
+                    'name' => $schedule->subject->name,
+                    'code' => $schedule->subject->code,
+                ],
+                'teacher' => [
+                    'id' => $schedule->teacher->id,
+                    'name' => $schedule->teacher->name,
+                ],
+            ];
+        } else {
+            // No specific schedule selected - show overall stats
+            $students = collect();
+
+            // Get overall attendance statistics for the selected date
+            $scheduleIds = $class->schedules->pluck('id');
+            $attendances = Attendance::whereIn('schedule_id', $scheduleIds)
+                ->whereBetween('date', [$startDate, $endDate])
+                ->get();
+
+            // Count unique students who have marked attendance
+            $uniqueStudentIds = $attendances->pluck('student_id')->unique();
+            $totalEnrolled = $class->enrollments()->count();
+
+            $stats = [
+                'total_students' => $totalEnrolled,
+                'students_attended' => $uniqueStudentIds->count(),
+                'students_not_attended' => $totalEnrolled - $uniqueStudentIds->count(),
+                'total_present' => $attendances->where('status', 'present')->count(),
+                'total_late' => $attendances->where('status', 'late')->count(),
+                'total_absent' => $attendances->whereIn('status', ['absent', 'missed'])->count(),
+            ];
+
+            $selectedSchedule = null;
+        }
+
+        // Organize schedules by day
+        $schedulesByDay = $class->schedules->groupBy('day_of_week');
+
+        // Check if request wants JSON (API) or HTML (Web)
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'class' => $class,
+                    'students' => $students,
+                    'statistics' => $stats,
+                    'startDate' => $startDate,
+                    'endDate' => $endDate,
+                    'selected_schedule' => $selectedSchedule,
+                    'schedules_by_day' => $schedulesByDay,
+                ]
+            ], 200);
+        }
+        return Inertia::render('Teachers/AttendanceShow', [
+            'classData' => $class,
+            'students' => $students,
+            'statistics' => $stats,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'selectedSchedule' => $selectedSchedule,
+            'schedulesByDay' => $schedulesByDay,
+        ]);
     }
 }
