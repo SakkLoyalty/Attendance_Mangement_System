@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\GenerationController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\API\TeacherDashboardController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -39,20 +40,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('dashboard');
 });
 
-// Admin Dashboard - MUST be outside the verified group to avoid duplicate middleware
-Route::get('/dashboard/admin', function () {
-    return Inertia::render('Dashboards/AdminDashboard');
-})->middleware(['auth', 'admin'])->name('dashboard.admin');
+Route::get('/dashboard/admin', [DashboardController::class, 'admin'])
+    ->middleware(['auth', 'admin'])
+    ->name('dashboard.admin');
 
-// Staff Dashboard
-Route::get('/dashboard/staff', function () {
-    return Inertia::render('Dashboards/StaffDashboard');
-})->middleware(['auth', 'staff'])->name('dashboard.staff');
+// Staff Dashboard - Full statistics
+Route::get('/dashboard/staff', [DashboardController::class, 'staff'])
+    ->middleware(['auth', 'staff'])
+    ->name('dashboard.staff');
 
-// Student Dashboard
-Route::get('/dashboard/student', function () {
-    return Inertia::render('Dashboards/StudentDashboard');
-})->middleware(['auth', 'student'])->name('dashboard.student');
+// Student Dashboard - Limited view
+Route::get('/dashboard/student', [DashboardController::class, 'student'])
+    ->middleware(['auth'])
+    ->name('dashboard.student');
+
+// Guest Dashboard - Very limited view
+Route::get('/dashboard/guest', [DashboardController::class, 'guest'])
+    ->middleware(['auth'])
+    ->name('dashboard.guest');
 
 // Profile routes
 Route::middleware('auth')->group(function () {
