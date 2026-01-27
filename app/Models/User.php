@@ -58,6 +58,14 @@ class User extends Authenticatable
     /**
      * Check if user is staff.
      */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    /**
+     * Check if user is staff.
+     */
     public function isStaff(): bool
     {
         return $this->role === 'staff';

@@ -107,7 +107,7 @@ const submit = () => {
                     <span class="ms-2 text-sm text-gray-600">Remember me</span>
                 </label>
                 <Link :href="route('register')" class="text-sm text-indigo-600 underline">
-                    Don't have an account? Register
+                    Don't have an account?
                 </Link>
             </div>
 

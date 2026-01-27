@@ -29,20 +29,19 @@ const submit = () => {
   <SidebarLayout>
     <template #header>
       <div class="flex items-center justify-between">
-        <h2 class="text-xl font-semibold text-gray-800">
-          Create Staff Member
-        </h2>
         <Link :href="route('staff.index')" class="inline-flex items-center text-sm text-gray-600 hover:text-gray-900">
           <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Back to Staff List
         </Link>
+        <h2 class="text-xl font-semibold text-gray-800">
+          Create Staff Member
+        </h2>
       </div>
     </template>
 
-    <div class="max-w-2xl">
-      <div class="bg-white shadow-sm rounded-lg">
+    <div class="w-full flex justify-center">
+      <div class="bg-white shadow-sm rounded-lg w-10/12">
         <form @submit.prevent="submit" class="p-6 space-y-6">
           <!-- Name -->
           <div>
