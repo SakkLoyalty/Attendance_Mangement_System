@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\API\TeacherDashboardController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +34,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             'staff' => redirect()->route('dashboard.staff'),
             'student' => redirect()->route('dashboard.student'),
             'guest' => Inertia::render('Dashboard'),
+            'teacher' => redirect()->route('dashboard.teacher'),
             default => redirect('/')->with('error', 'You do not have access to the dashboard.'),
         };
     })->name('dashboard');
@@ -162,6 +164,21 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/my-schedule', [ScheduleController::class, 'mySchedule'])->name('students.my-schedule');
     Route::get('/my-class', [ClassController::class, 'myclass'])->name('students.my-class');
     Route::get('/my-class/{id}', [ClassController::class, 'showClass'])->name('student.my-classes.show');
+});
+
+// Teacher routes
+Route::get('/dashboard/teacher', [TeacherDashboardController::class, 'index'])->name('dashboard.teacher');
+Route::middleware(['auth', 'teacher'])->group(function (): void {
+    Route::get('/class/{classId}/students', [TeacherDashboardController::class, 'viewClassStudents'])->name('teacher.class.students');
+    Route::get('/student/{studentId}/attendance', [TeacherDashboardController::class, 'viewStudentAttendance'])->name('teacher.student.attendance');
+    Route::get('/schedule/{scheduleId}/attendance', [TeacherDashboardController::class, 'viewScheduleAttendance'])->name('teacher.schedule.attendance');
+
+    Route::get('/schedule', [TeacherDashboardController::class, 'schedule'])->name('teacher.schedule');
+
+    Route::get('/attendance', [AttendanceController::class, 'teacherAttendance'])->name('teacher.attendance');
+    Route::get('/attendance/show', [AttendanceController::class, 'show'])->name('teacher.studentAttendance.show');
+    Route::post('/attendance/check-in', [AttendanceController::class, 'teacherCheckIn'])->name('teacher.attendance.checkIn');
+    Route::get('/attendance/history', [AttendanceController::class, 'teacherAttendanceHistory'])->name('teacher.teaching.history');
 });
 
 // API-only routes
